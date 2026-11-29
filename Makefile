@@ -1,0 +1,21 @@
+CXX ?= g++
+CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
+NUCLEO = nucleo/mvtrongvn.hpp nucleo/parches.hpp
+
+all: bin/tocar
+
+bin/tocar: herramientas/tocar.cpp $(NUCLEO)
+	@mkdir -p bin
+	$(CXX) $(CXXFLAGS) -o $@ herramientas/tocar.cpp
+
+bin/prueba: pruebas/prueba.cpp $(NUCLEO)
+	@mkdir -p bin
+	$(CXX) $(CXXFLAGS) -o $@ pruebas/prueba.cpp
+
+prueba: bin/prueba
+	./bin/prueba
+
+clean:
+	rm -rf bin
+
+.PHONY: all prueba clean

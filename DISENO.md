@@ -1,0 +1,93 @@
+# Mütrongün — diseño
+
+## De dónde salió (2026-11-29)
+
+Partió en el sampler WAM (`rapiman/wam`). JP preguntó si se podía hacer un bombo como los de la
+808 o la 909 sin audio, y después subió cuatro golpes propios para analizar (sesto, quinto, una
+conga larga y un kultrun). Con los osciladores del sampler se acertó al tono, pero no al golpe; del
+kultrun dijo: «la nota no viaja ni termina bien y tampoco tiene golpe», y después, «lo que me falta
+es que retumbe».
+
+La idea que resultó fue un **resonador de parche**: un golpe que excita un banco de tonos fijos. A
+JP le gustó («me suena muy bien») y pensó en timbales y en decir las medidas del tambor (cm,
+abierto o cerrado, uno o dos parches). Eso ya no es una fuente más del sampler sino un instrumento,
+la misma historia del soplo, que entró al sampler, creció y hubo que sacarlo a `rapiman/Neyen`.
+JP: «lo importante es sacar todo del wam sampler y dejar todo el proyecto en Mvtrongvn».
+
+## Decisiones de JP
+
+- Proyecto propio, en este repositorio. Privado por ahora, AGPL; «cuando esté maduro lo soltamos».
+- El repositorio se llama `Mvtrongvn`; en todos los otros lados, **Mütrongün**.
+- Primero C++, y desde ahí se generan audios para escuchar. Quiere poder probarlo en FL Studio
+  (un VST), más adelante.
+- Se parte por **lo medido** (el kultrun de la grabación). Las medidas del tambor vienen en un
+  segundo paso; los parches medidos y los calculados desde medidas conviven.
+- **Volumen e intensidad separados**: la intensidad mueve el golpe; el volumen, solo el nivel.
+- **El golpe se calcula**, no se usa un pedazo de la grabación («sé que muchos lo solucionan así»).
+- **La grabación no va en el repositorio**: solo las tablas medidas.
+
+## Lo que se midió del kultrun
+
+Un solo golpe, 2 s, mono, 44,1 kHz (`MP_kultrumsolitario2`).
+
+- **Ningún tono se mueve.** Lo que se oye como «la nota viaja» es un relevo: al principio manda
+  el tono de 136 Hz, que se apaga rápido (170 dB/s), y queda el de 117,7 Hz (20 dB/s). Mientras
+  conviven se baten, unos 250 ms.
+- **La cola baja en curva pareja**, unos 20 dB por segundo, hasta el final.
+- **El retumbo no son graves**: bajo 100 Hz casi no hay nada. Es un grupo de tonos del parche
+  entre 200 y 470 Hz (210, 232, 255, 288, 300, 317, 365, 467) que siguen sonando cerca de un
+  segundo. A JP le gustó con esos tonos 9 dB sobre lo medido: por eso `retumbo` parte en 9.
+- **El golpe está en los primeros 60 ms.** Parte a todo volumen desde la primera muestra y aguanta
+  unos 12 ms. Se rehace con unos 30 a 40 tonos más; lo que queda (cerca del 6 % de la energía del
+  golpe) se comporta como ruido del contacto y por ahora no se pone. JP comparó el golpe sacado de
+  la grabación con el todo calculado: «no me molesta, suena bien de hecho».
+
+Cómo se midió: altura y caída de los doce tonos del cuerpo, del espectro por tramos; nivel y fase,
+por mínimos cuadrados sobre los primeros 500 ms. Los cuarenta del golpe, con un ajuste voraz sobre
+lo que quedaba en los primeros 250 ms (se busca el pico, se prueba una rejilla de caídas de 60 a
+3000 dB/s, se resta y se repite). Varios de esos cuarenta caen casi encima de un tono del cuerpo:
+no son tonos nuevos del parche sino correcciones (un tono que en verdad no cae parejo). Es una
+tabla que suena bien, no una descripción limpia del tambor.
+
+## Cómo está hecho (0.1.0)
+
+- Un **parche** es una tabla de tonos: razón de altura respecto de la nota, caída, nivel y fase.
+  Tiene dos grupos: el cuerpo y el golpe.
+- Cada tono se calcula **girando un punto**: en cada muestra se multiplica por un número de largo
+  menor que 1 (la caída) y un ángulo (la altura). Exacto y barato.
+- **La nota** achica o agranda el tambor entero: sube la altura de todos los tonos y, en la misma
+  proporción, la rapidez con que se apagan (una octava arriba dura la mitad).
+- **Largo** estira solo las colas del cuerpo. **Retumbo** suma dB a los tonos del cuerpo sobre la
+  razón 1,7. **Volumen** es solo nivel.
+- **Intensidad** (0 a 1) por ahora solo baja los tonos del golpe. Es **provisional**: con un solo
+  golpe grabado no se sabe cómo cambia de verdad el sonido con la fuerza.
+- La misma nota ahoga a la anterior en 5 ms, como un tambor que se vuelve a golpear.
+
+## Lo que falta
+
+1. **Que la fuerza y el lugar del golpe cambien el sonido de verdad.** Hoy es una suma de tonos
+   con fases fijas. El paso que sigue es golpe → banco de resonadores: un pulso corto (más corto
+   y brillante cuanto más fuerte) que excita los tonos, y el lugar del golpe (centro o borde)
+   decide cuáles. Para eso hacen falta más grabaciones: JP tiene un kultrun. Golpes sueltos,
+   tres fuerzas, centro y borde, palo y mano, sin efectos; y el diámetro y la profundidad.
+2. **El ruido del contacto** (el 6 % que no explican los tonos).
+3. **Los otros golpes de JP**: sesto (205 Hz), quinto (267 y 312 Hz, que se baten) y la conga
+   larga (186 Hz) son casi un tono con envolvente; se miden igual y salen parches chicos.
+4. **Parches calculados desde medidas**: diámetro y tensión dan la nota; de un parche redondo
+   ideal se conocen las razones entre sus tonos; cerrado, abierto y doble parche las cambian. Un
+   tambor calculado no va a sonar igual a uno medido sin corregirlo con mediciones.
+5. **Los bombos** (abajo): necesitan que la altura caiga, cosa que un tono fijo no hace.
+6. **El plugin** (VST para FL Studio; WAM para Pizarrita) y su carátula.
+
+## Los bombos que venían del sampler
+
+Se hicieron como presets de osciladores en el sampler de `rapiman/wam` (`c7f9870`) y se sacaron
+de ahí al mudarse el proyecto. Nadie los oyó. Quedan las recetas:
+
+- **Tipo 808**: un seno que parte una octava arriba y cae a la nota en 45 ms; ataque de 1 ms,
+  cola de unos 900 ms. Se tocaba dos octavas bajo el teclado (el Do 4 sonaba en Do 2, 65 Hz).
+- **Tipo 909**: un triángulo que cae dos octavas en 60 ms, cola de unos 300 ms; encima, un
+  chasquido de 8 ms (una cuadrada filtrada en 2500 Hz, una quinta arriba, 9 dB más baja) y 8 dB
+  de distorsión. En la 909 real la caída es de algo más de dos octavas.
+
+Para tenerlos acá hace falta un tono cuya altura caiga en el tiempo.

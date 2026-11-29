@@ -1,0 +1,86 @@
+// Toca golpes y los deja en un .wav (mono, 16 bits, 44,1 kHz).
+//
+//   tocar salida.wav [nota[:intensidad[:largo[:retumbo]]]@segundo ...] [--normalizar] [--dur S]
+//
+// Sin golpes: uno solo, en la nota en que se grabó el parche. Ejemplos:
+//   tocar kultrun.wav
+//   tocar ritmo.wav 46@0 46:0.5@0.5 46@1 43@1.25 --dur 4
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "../nucleo/mvtrongvn.hpp"
+
+using namespace mvtrongvn;
+
+struct Golpe {
+  double cuando, nota;
+  Ajustes a;
+};
+
+int main(int argc, char** argv) {
+  if (argc < 2) {
+    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo]]]@segundo ...] [--normalizar] [--dur S]\n");
+    return 2;
+  }
+  const double fm = 44100.0;
+  const Parche& p = kultrun();
+  std::vector<Golpe> golpes;
+  bool normalizar = false;
+  double dur = 0;
+  for (int i = 2; i < argc; i++) {
+    std::string s = argv[i];
+    if (s == "--normalizar") { normalizar = true; continue; }
+    if (s == "--dur" && i + 1 < argc) { dur = std::atof(argv[++i]); continue; }
+    Golpe g{0, p.raiz, Ajustes()};
+    const size_t arroba = s.find('@');
+    if (arroba != std::string::npos) { g.cuando = std::atof(s.c_str() + arroba + 1); s = s.substr(0, arroba); }
+    double* campos[4] = {&g.nota, &g.a.intensidad, &g.a.largo, &g.a.retumbo};
+    size_t ini = 0;
+    for (int k = 0; k < 4 && ini <= s.size(); k++) {
+      const size_t fin = s.find(':', ini);
+      const std::string parte = s.substr(ini, fin == std::string::npos ? std::string::npos : fin - ini);
+      if (!parte.empty()) *campos[k] = std::atof(parte.c_str());
+      if (fin == std::string::npos) break;
+      ini = fin + 1;
+    }
+    golpes.push_back(g);
+  }
+  if (golpes.empty()) golpes.push_back(Golpe{0, p.raiz, Ajustes()});
+  double ultimo = 0;
+  for (const auto& g : golpes) if (g.cuando > ultimo) ultimo = g.cuando;
+  if (dur <= 0) dur = ultimo + 2.5;
+  const int total = static_cast<int>(dur * fm);
+  std::vector<float> x(total, 0.0f);
+  Tambor t(fm, p);
+  const int BLOQUE = 128;
+  for (int i = 0; i < total; i += BLOQUE) {
+    for (const auto& g : golpes) {
+      const int en = static_cast<int>(g.cuando * fm);
+      if (en >= i && en < i + BLOQUE) t.golpear(g.nota, g.a);
+    }
+    t.procesar(x.data() + i, std::min(BLOQUE, total - i));
+  }
+  float pico = 0;
+  for (float v : x) if (std::fabs(v) > pico) pico = std::fabs(v);
+  const float gan = normalizar && pico > 0 ? 0.9f / pico : 1.0f;
+  FILE* f = std::fopen(argv[1], "wb");
+  if (!f) { std::perror(argv[1]); return 1; }
+  auto u32 = [&](uint32_t v) { std::fwrite(&v, 4, 1, f); };
+  auto u16 = [&](uint16_t v) { std::fwrite(&v, 2, 1, f); };
+  std::fwrite("RIFF", 1, 4, f); u32(36 + total * 2); std::fwrite("WAVEfmt ", 1, 8, f);
+  u32(16); u16(1); u16(1); u32(44100); u32(44100 * 2); u16(2); u16(16);
+  std::fwrite("data", 1, 4, f); u32(total * 2);
+  for (float v : x) {
+    float y = v * gan;
+    if (y > 1) y = 1;
+    if (y < -1) y = -1;
+    const int16_t m = static_cast<int16_t>(std::lrint(y * 32767));
+    std::fwrite(&m, 2, 1, f);
+  }
+  std::fclose(f);
+  std::printf("%s: %.2f s, %zu golpe(s), pico %.3f%s\n", argv[1], dur, golpes.size(), pico, pico > 1 ? " (SATURA: usar --normalizar)" : "");
+  return 0;
+}
