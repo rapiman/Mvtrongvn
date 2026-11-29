@@ -85,6 +85,44 @@ tabla que suena bien, no una descripción limpia del tambor.
   anterior. Ahora el parche sigue sonando y el golpe se suma encima; si se juntan más de ocho
   voces, se apaga la más vieja en 30 ms.
 
+- **El roce** (0.3.0): un ruido corto, filtrado con un pasa banda de dos polos entre `bajo` y
+  `alto` Hz, que parte con `nivel` y cae `caida` dB/s. Escala con la fuerza como los tonos del golpe
+  y, como todo, se achica o agranda con la nota.
+- **Saturar** (0.3.0): `tanh(empuje·s)/tanh(empuje)` por voz, con el empuje en dB; el volumen va
+  después, así que no cambia el sonido.
+- **El retumbo es del parche** (0.3.0). Antes el ajuste partía en 9 para todos, que era un gusto
+  del kultrun. Ahora el ajuste por defecto es «el del parche».
+
+## La medición (`medir`, 0.3.0)
+
+JP: «¿se puede armar una herramienta así, para no depender de IA?». `herramientas/medicion.hpp`
+hace los mismos pasos que se hicieron a mano con el kultrun:
+
+1. Recorta desde el golpe (primera muestra sobre el 2 % del pico, tres muestras antes) y normaliza.
+2. Tonos del cuerpo: picos del espectro de 30 a 400 ms (Hann, 2^17 puntos), a menos de 35 dB del
+   más fuerte, máximo local en ±4 Hz, separados al menos 8 Hz; los 12 más fuertes.
+3. Caída de cada uno: se sigue en tramos de 120 ms cada 10 ms, y se ajusta una recta a sus dB
+   desde el máximo hasta 45 dB más abajo.
+4. Nota base: el que más suena al final, entre los que están a menos de 20 dB del más fuerte.
+5. Caída de altura: se prueban 0 a 24 semitonos y 3 a 60 ms; se queda la que menos error deja en
+   los primeros 80 ms. Si mejora menos de 0,3 dB, no se pone.
+6. Nivel y fase de cada tono: mínimos cuadrados sobre los primeros 500 ms, con esa caída.
+7. Golpe: sobre lo que sobra en los primeros 250 ms, se busca el pico (primeros 50 ms), se prueba
+   ±6 Hz y ocho caídas (60 a 3000 dB/s), se resta y se repite, hasta 40 o hasta que deje de ayudar.
+8. Roce: lo que todavía sobra. El piso parejo (de 100 a 250 ms) son tonos mal explicados; el roce
+   es solo lo que pasa por encima al principio. Su banda va del 10 % al 90 % de su energía; su
+   nivel, el que da esa energía con el ruido y el filtro del núcleo.
+9. Comprueba tocándolo con el núcleo y midiendo el error contra la grabación (sin el roce, porque
+   el ruido es al azar y no se puede comparar muestra a muestra).
+
+La prueba del núcleo arma un golpe con un parche conocido y verifica que `medir` lo devuelve: la
+nota, las razones, las caídas y la caída de altura.
+
+Lo medido de los golpes de JP (error del parche contra la grabación, primeros 80 ms / 500 ms):
+kultrun −24,8 / −20,1; sesto −25,2 / −21,8; conga larga −24,0 / −17,8; quinto −17,6 / −14,1. El
+quinto es el más difícil: dos tonos muy juntos que se baten y muchos tonos más. Su grabación trae un
+zumbido de 60 Hz (la red eléctrica) que, sin `--min 80`, se lleva la nota base.
+
 ## Lo que falta
 
 1. **Que la fuerza y el lugar del golpe cambien el sonido de verdad.** Hoy es una suma de tonos
@@ -92,14 +130,12 @@ tabla que suena bien, no una descripción limpia del tambor.
    y brillante cuanto más fuerte) que excita los tonos, y el lugar del golpe (centro o borde)
    decide cuáles. Para eso hacen falta más grabaciones: JP tiene un kultrun. Golpes sueltos,
    tres fuerzas, centro y borde, palo y mano, sin efectos; y el diámetro y la profundidad.
-2. **El ruido del contacto** (el 6 % que no explican los tonos).
-3. **Los otros golpes de JP**: sesto (205 Hz), quinto (267 y 312 Hz, que se baten) y la conga
-   larga (186 Hz) son casi un tono con envolvente; se miden igual y salen parches chicos.
+2. **El roce del kultrun de adentro**: el medido con `medir` (`parches/kultrun_medido.parche`) ya lo trae; falta decidir si el de adentro lo lleva.
+3. **Instrumentos nuevos** (cencerro, jam block y parecidos): grabarlos y medirlos con `medir`.
 4. **Parches calculados desde medidas**: diámetro y tensión dan la nota; de un parche redondo
    ideal se conocen las razones entre sus tonos; cerrado, abierto y doble parche las cambian. Un
    tambor calculado no va a sonar igual a uno medido sin corregirlo con mediciones.
-5. **El bombo tipo 909** (abajo): además de la caída lleva un chasquido y distorsión.
-6. **El plugin** (VST para FL Studio; WAM para Pizarrita) y su carátula.
+5. **El plugin** (VST para FL Studio; WAM para Pizarrita) y su carátula.
 
 ## Los bombos que venían del sampler
 
@@ -112,4 +148,5 @@ de ahí al mudarse el proyecto. Nadie los oyó. Quedan las recetas:
   chasquido de 8 ms (una cuadrada filtrada en 2500 Hz, una quinta arriba, 9 dB más baja) y 8 dB
   de distorsión. En la 909 real la caída es de algo más de dos octavas.
 
-El 808 ya está acá como parche (0.2.0), con la caída en curva en vez de recta. El 909 falta.
+El 808 ya está acá como parche (0.2.0), con la caída en curva en vez de recta. El 909 también
+(0.3.0): tono con impares que cae dos octavas, chasquido de ruido brillante y saturación.

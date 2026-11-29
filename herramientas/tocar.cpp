@@ -1,7 +1,7 @@
 // Toca golpes y los deja en un .wav (mono, 16 bits, 44,1 kHz).
 //
 //   tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...]
-//         [--parche kultrun|bombo808] [--normalizar] [--dur S]
+//         [--parche kultrun|bombo808|bombo909|archivo.parche] [--normalizar] [--dur S]
 //
 // Sin golpes: uno solo, en la nota propia del parche. Ejemplos:
 //   tocar kultrun.wav
@@ -24,17 +24,22 @@ struct Golpe {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...] [--parche kultrun|bombo808] [--normalizar] [--dur S]\n");
+    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...] [--parche kultrun|bombo808|bombo909|archivo.parche] [--normalizar] [--dur S]\n");
     return 2;
   }
   const double fm = 44100.0;
   const Parche* elegido = &kultrun();
+  Parche deArchivo;
   for (int i = 2; i + 1 < argc; i++)
     if (std::string(argv[i]) == "--parche") {
       elegido = parchePorNombre(argv[i + 1]);
       if (!elegido) {
-        std::fprintf(stderr, "no existe el parche «%s» (hay: kultrun, bombo808)\n", argv[i + 1]);
-        return 2;
+        std::string error;
+        if (!leerParche(argv[i + 1], deArchivo, error)) {
+          std::fprintf(stderr, "«%s» no es un parche de adentro (kultrun, bombo808, bombo909) ni un archivo que se pueda leer: %s\n", argv[i + 1], error.c_str());
+          return 2;
+        }
+        elegido = &deArchivo;
       }
     }
   const Parche& p = *elegido;

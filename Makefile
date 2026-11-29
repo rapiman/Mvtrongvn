@@ -2,13 +2,17 @@ CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
 NUCLEO = nucleo/mvtrongvn.hpp nucleo/parches.hpp
 
-all: bin/tocar
+all: bin/tocar bin/medir
 
 bin/tocar: herramientas/tocar.cpp $(NUCLEO)
 	@mkdir -p bin
 	$(CXX) $(CXXFLAGS) -o $@ herramientas/tocar.cpp
 
-bin/prueba: pruebas/prueba.cpp $(NUCLEO)
+bin/medir: herramientas/medir.cpp herramientas/medicion.hpp $(NUCLEO)
+	@mkdir -p bin
+	$(CXX) $(CXXFLAGS) -o $@ herramientas/medir.cpp
+
+bin/prueba: pruebas/prueba.cpp herramientas/medicion.hpp $(NUCLEO)
 	@mkdir -p bin
 	$(CXX) $(CXXFLAGS) -o $@ pruebas/prueba.cpp
 

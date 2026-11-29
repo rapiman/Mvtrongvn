@@ -6,14 +6,16 @@ verdad. No lleva audio grabado. El primero es el kultrun.
 El nombre viene de *mütrongün*, «dar golpes a algo con un palo o un arma gruesa». El repositorio se
 llama `Mvtrongvn`; en todo lo demás, **Mütrongün**.
 
-Estado: **0.2.0, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
+Estado: **0.3.0, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
 
 ## Qué hay
 
 - `nucleo/mvtrongvn.hpp` — el tambor: golpear una nota y pedir audio. C++17, un solo encabezado,
   sin dependencias.
-- `nucleo/parches.hpp` — los parches: el kultrun (medido) y un bombo tipo 808 (de receta).
+- `nucleo/parches.hpp` — los parches de adentro: el kultrun (medido) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
 - `herramientas/tocar.cpp` — toca golpes y los deja en un `.wav`.
+- `herramientas/medir.cpp` — mide un golpe grabado y deja su parche en un archivo `.parche`.
+- `parches/` — parches medidos con `medir`: sesto, quinto, conga larga y el kultrun.
 - `pruebas/prueba.cpp` — las pruebas del núcleo.
 - `DISENO.md` — por qué es así, qué se midió y qué falta.
 
@@ -25,9 +27,28 @@ Estado: **0.2.0, núcleo en C++ y una herramienta de consola**. Todavía no hay 
     ./bin/tocar kultrun.wav                         # un golpe, como se grabó
     ./bin/tocar ritmo.wav 46@0 46:0.4@0.5 43@1 --dur 4
     ./bin/tocar bombo.wav --parche bombo808
+    ./bin/tocar conga.wav --parche parches/conga_larga.parche
 
 Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo`. La nota es MIDI (el kultrun medido
 suena en la 46); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída.
+
+## Medir un instrumento nuevo
+
+    ./bin/medir cencerro.wav                    # deja cencerro.parche al lado
+    ./bin/medir cencerro.wav --nombre "Cencerro" --min 80
+    ./bin/tocar prueba.wav --parche cencerro.parche
+
+`medir` no necesita nada más: lee el `.wav`, busca los tonos, mide cuánto cae cada uno, la caída de
+altura, el golpe y el roce, y al final toca el parche con el mismo núcleo y dice cuánto se parece a
+la grabación (más negativo es más parecido; −20 dB ya es muy parecido).
+
+Qué grabar: **un golpe suelto** que se apague entero, sin efectos ni compresión, sin que sature, y
+sin otro sonido encima. Mejor varios golpes en archivos separados (suave, medio, fuerte; al centro y
+al borde), para elegir y, más adelante, medir cómo cambia con la fuerza.
+
+Opciones: `--tonos` (del cuerpo, 12), `--golpe` (tonos del golpe, 40), `--seg` (cuánto se mide, 2),
+`--min` y `--max` (Hz; `--min 80` deja fuera un zumbido de la red eléctrica), `--sin-ruido`,
+`--corte` y `--retumbo`.
 
 ## Licencia
 

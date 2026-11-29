@@ -2,7 +2,7 @@
 #include <cmath>
 #include <cstdio>
 #include <vector>
-#include "../nucleo/mvtrongvn.hpp"
+#include "../herramientas/medicion.hpp"
 
 using namespace mvtrongvn;
 
@@ -132,6 +132,75 @@ int main() {
   bool finito = true;
   for (float v : w) if (!std::isfinite(v) || std::fabs(v) > 8) finito = false;
   ver("... y nada se dispara", finito ? 1 : 0, 1, 0);
+
+  // el retumbo por defecto es el del parche (el kultrun trae 9)
+  Ajustes nueve = a;
+  nueve.retumbo = 9;
+  auto r9 = tocar(p.raiz, nueve, 0.5);
+  double dif9 = 0;
+  for (size_t i = 0; i < r9.size(); i++) dif9 = std::max(dif9, static_cast<double>(std::fabs(r9[i] - x[i])));
+  ver("sin decir el retumbo, el kultrun usa sus 9 dB", dif9, 0, 1e-6);
+
+  // un parche escrito en un archivo y leído de vuelta suena igual
+  const char* ruta = "/tmp/mvtrongvn_prueba.parche";
+  ver("el kultrun se escribe en un archivo", escribirParche(p, ruta) ? 1 : 0, 1, 0);
+  Parche leido;
+  std::string error;
+  ver("... y se lee de vuelta", leerParche(ruta, leido, error) ? 1 : 0, 1, 0);
+  ver("... con sus 52 tonos", static_cast<double>(leido.cuerpo.size() + leido.golpe.size()), 52, 0);
+  auto rl = tocar(p.raiz, a, 1.0, nullptr, &leido);
+  ver("... y suena igual (diferencia bajo -60 dB)", medicion::calce(std::vector<double>(rl.begin(), rl.end()), std::vector<double>(x.begin(), x.begin() + rl.size()), rl.size()) < -60 ? 1 : 0, 1, 0);
+
+  // el roce: un ruido corto que también se apaga y libera la voz
+  Parche roce{"roce", 200, 60, 99, 0, 10, {{1, 3000, 1e-9, 0}}, {}, 0, {0.5, 600, 500, 4000}, 0};
+  Tambor tr(FM, roce);
+  auto rr = tocar(60, a, 0.5, &tr, &roce);
+  ver("el roce suena al principio", pico(rr, 0, 0.01) > 0.01 ? 1 : 0, 1, 0);
+  ver("... y a los 300 ms ya no (cae 600 dB/s)", pico(rr, 0.3, 0.5) < pico(rr, 0, 0.01) * 0.01 ? 1 : 0, 1, 0);
+  ver("... y la voz se libera", tr.cuantasVoces(), 0, 0);
+
+  // saturar: aunque los tonos se pasen de 1, no sale de 1 (antes del volumen)
+  Parche fuerte{"fuerte", 100, 60, 99, 0, 10, {{1, 30, 5.0, 0}}, {}, 0, {0, 1000, 200, 2000}, 12};
+  Ajustes uno = a;
+  uno.volumen = 1;
+  auto rf = tocar(60, uno, 0.3, nullptr, &fuerte);
+  ver("saturado, un tono de nivel 5 no pasa de 1", pico(rf, 0, 0.3) <= 1.001 ? 1 : 0, 1, 0);
+
+  // el bombo 909: cae dos octavas y se apaga en menos de medio segundo
+  const Parche& b9 = bombo909();
+  Tambor t9(FM, b9);
+  auto n9 = tocar(b9.raiz, a, 1.5, &t9, &b9);
+  size_t med9 = 0;
+  for (size_t i = 1; i < n9.size(); i++)
+    if (n9[i - 1] > 0 && n9[i] <= 0) {
+      med9 = i;
+      break;
+    }
+  ver("el bombo 909 parte arriba: la primera media vuelta va sobre 110 Hz", FM / (2.0 * med9) > 110 ? 1 : 0, 1, 0);
+  ver("... y cae a su nota, 55 Hz (0,1-0,3 s)", hz(n9, 0.1, 0.3), 55, 2.5);
+  ver("... y a los 0,6 s ya se apagó (60 dB bajo el principio)", rms(n9, 0, 0.02) - rms(n9, 0.6, 0.7) > 60 ? 1 : 0, 1, 0);
+  ver("... y no satura", pico(n9, 0, 1.5) < 1 ? 1 : 0, 1, 0);
+
+  // medir: de un golpe hecho con un parche conocido, la medición tiene que devolver ese parche
+  Parche conocido{"conocido", 150, 50, 99, 3, 15, {{1.0, 20, 0.5, 0.3}, {1.5, 60, 0.3, -1.0}, {2.3, 120, 0.2, 2.0}}, {}, 0, {0, 1000, 200, 2000}, 0};
+  medicion::Audio au;
+  au.fm = FM;
+  au.x = medicion::tocarParche(conocido, FM, static_cast<size_t>(1.5 * FM), false);
+  Parche medido;
+  medicion::Informe inf;
+  medicion::Opciones op;
+  op.ruido = false;
+  ver("medir funciona con un golpe hecho a mano", medicion::medir(au, op, medido, inf, error) ? 1 : 0, 1, 0);
+  ver("... encuentra la nota base (Hz)", medido.base, 150, 0.5);
+  ver("... encuentra los tres tonos (cuántos)", static_cast<double>(medido.cuerpo.size()), 3, 0);
+  if (medido.cuerpo.size() == 3) {
+    ver("... con sus razones (1,5)", medido.cuerpo[1].razon, 1.5, 0.01);
+    ver("... (2,3)", medido.cuerpo[2].razon, 2.3, 0.01);
+    ver("... y sus caidas (20 dB/s)", medido.cuerpo[0].caida, 20, 4);
+    ver("... (120 dB/s)", medido.cuerpo[2].caida, 120, 24);
+  }
+  ver("... encuentra la caida de altura (3 semitonos)", medido.caidaSt, 3, 1);
+  ver("... y tocado se parece al original (dB en 80 ms)", inf.calce80 < -20 ? 1 : 0, 1, 0);
 
   std::printf("\n%s\n", fallas ? "HAY FALLAS" : "todo bien");
   return fallas ? 1 : 0;

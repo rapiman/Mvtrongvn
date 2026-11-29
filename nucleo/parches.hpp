@@ -1,10 +1,12 @@
-// LOS PARCHES MEDIDOS. Cada parche es una tabla de tonos sacada de una grabación: la grabación no
+// LOS PARCHES. Cada parche es una tabla de tonos sacada de una grabación: la grabación no
 // va en el repositorio, solo lo medido.
 //
 // Un tono: su altura respecto de la nota del parche (`razon`), cuánto cae por segundo (`caida`, en
 // dB/s, medido a la altura original), con qué fuerza parte (`nivel`, lineal) y en qué punto de su
 // vuelta parte (`fase`, en radianes). Suena como  nivel · e^(−t·caída/8,686) · sen(2π·Hz·t + fase).
 #pragma once
+#include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -14,8 +16,14 @@ struct Tono {
   double razon, caida, nivel, fase;
 };
 
+// El roce del golpe: un ruido corto, filtrado entre `bajo` y `alto` Hz, que parte con `nivel` y
+// cae `caida` dB por segundo. Nivel 0: sin ruido.
+struct Ruido {
+  double nivel = 0, caida = 1000, bajo = 200, alto = 2000;
+};
+
 struct Parche {
-  const char* nombre;
+  std::string nombre;
   double base;    // Hz de la nota que queda sonando en la grabación
   double raiz;    // nota MIDI en la que el parche suena como se grabó
   double corte;   // desde esta razón hacia arriba, los tonos del cuerpo son «el retumbo»
@@ -23,6 +31,9 @@ struct Parche {
   double caidaMs; // ...y en cuánto baja (constante de tiempo: a los 3×caidaMs ya casi llegó)
   std::vector<Tono> cuerpo;  // los tonos que se oyen como la nota y su retumbo
   std::vector<Tono> golpe;   // los que arman el golpe: casi todos se apagan o corrigen en 60 ms
+  double retumbo = 0;  // dB que se suman, por defecto, a los tonos del cuerpo sobre el corte
+  Ruido ruido;         // el roce del golpe
+  double saturar = 0;  // dB de empuje antes de saturar (como una distorsión suave); 0 = limpio
 };
 
 // KULTRUN (2026-11-29): un golpe de la grabación «MP_kultrumsolitario2» de JP, 2 s. Doce tonos
@@ -92,6 +103,9 @@ inline const Parche& kultrun() {
       {6.5343, 3000, 0.03897, -2.7297},
       {6.5514, 200, 0.00465, 0.6987},
     },
+    9.0,  // (a JP le gustó con los tonos de arriba 9 dB sobre lo medido)
+    {0, 1000, 200, 2000},
+    0.0,
   };
   return p;
 }
@@ -106,6 +120,28 @@ inline const Parche& bombo808() {
       {1.0000, 28, 0.90000, 0.0000},
     },
     {},
+    0.0,
+    {0, 1000, 200, 2000},
+    0.0,
+  };
+  return p;
+}
+
+// BOMBO TIPO 909 (2026-11-29). Tampoco está medido: la receta conocida. Más corto y más duro que
+// el 808: un tono con algo de sus impares (como un triángulo) que cae dos octavas, un chasquido de
+// ruido brillante muy corto y saturación.
+inline const Parche& bombo909() {
+  static const Parche p = {
+    "Bombo tipo 909", 55.0, 33.0, 99.0, 24.0, 18.0,
+    {
+      {1.0000, 200, 0.80000, 0.0000},
+      {3.0000, 260, 0.08000, 0.0000},
+      {5.0000, 320, 0.03000, 0.0000},
+    },
+    {},
+    0.0,
+    {0.30, 4500, 1500, 7000},
+    8.0,
   };
   return p;
 }
@@ -115,7 +151,87 @@ inline const Parche* parchePorNombre(const char* n) {
   const std::string s = n ? n : "";
   if (s == "kultrun") return &kultrun();
   if (s == "bombo808") return &bombo808();
+  if (s == "bombo909") return &bombo909();
   return nullptr;
+}
+
+// UN PARCHE EN UN ARCHIVO DE TEXTO (`.parche`), para no tener que recompilar: lo escribe `medir` y
+// lo leen `tocar` y el plugin. Una línea por dato; lo que va después de `#` no cuenta.
+//
+//   nombre Sesto
+//   base 205.03            (Hz)
+//   raiz 56                (nota MIDI en la que suena como se grabó)
+//   corte 99               (razón desde la que empieza el retumbo)
+//   caida 0.25 20          (semitonos y ms de la caída de altura)
+//   retumbo 0              (dB)
+//   saturar 0              (dB)
+//   ruido 0.01 900 300 2500   (nivel, dB/s, Hz bajo, Hz alto)
+//   cuerpo
+//   1.0000 120 0.80000 -1.2300   (razón, caída dB/s, nivel, fase) — uno por línea
+//   golpe
+//   ...
+inline bool escribirParche(const Parche& p, const std::string& ruta, const std::string& comentario = "") {
+  FILE* f = std::fopen(ruta.c_str(), "w");
+  if (!f) return false;
+  std::fprintf(f, "# Mütrongün — parche%s%s\n", comentario.empty() ? "" : ": ", comentario.c_str());
+  std::fprintf(f, "nombre %s\nbase %.4f\nraiz %.2f\ncorte %.3f\ncaida %.3f %.2f\nretumbo %.2f\nsaturar %.2f\n", p.nombre.c_str(), p.base, p.raiz,
+               p.corte, p.caidaSt, p.caidaMs, p.retumbo, p.saturar);
+  std::fprintf(f, "ruido %.6f %.1f %.1f %.1f\n", p.ruido.nivel, p.ruido.caida, p.ruido.bajo, p.ruido.alto);
+  std::fprintf(f, "cuerpo\n");
+  for (const auto& t : p.cuerpo) std::fprintf(f, "%.5f %.1f %.6f %.4f\n", t.razon, t.caida, t.nivel, t.fase);
+  std::fprintf(f, "golpe\n");
+  for (const auto& t : p.golpe) std::fprintf(f, "%.5f %.1f %.6f %.4f\n", t.razon, t.caida, t.nivel, t.fase);
+  return std::fclose(f) == 0;
+}
+
+inline bool leerParche(const std::string& ruta, Parche& p, std::string& error) {
+  FILE* f = std::fopen(ruta.c_str(), "r");
+  if (!f) {
+    error = "no se pudo abrir " + ruta;
+    return false;
+  }
+  p = Parche{"", 0, 60, 99, 0, 10, {}, {}, 0, {0, 1000, 200, 2000}, 0};
+  int seccion = 0;  // 0 datos, 1 cuerpo, 2 golpe
+  char linea[512];
+  int n = 0;
+  bool ok = true;
+  while (ok && std::fgets(linea, sizeof linea, f)) {
+    n++;
+    if (char* c = std::strchr(linea, '#')) *c = 0;
+    char clave[64] = {0};
+    if (std::sscanf(linea, "%63s", clave) != 1) continue;
+    const std::string k = clave;
+    const char* resto = linea + (std::strstr(linea, clave) - linea) + k.size();
+    if (k == "cuerpo") { seccion = 1; continue; }
+    if (k == "golpe") { seccion = 2; continue; }
+    if (seccion) {
+      Tono t;
+      if (std::sscanf(linea, "%lf %lf %lf %lf", &t.razon, &t.caida, &t.nivel, &t.fase) != 4) ok = false;
+      else (seccion == 1 ? p.cuerpo : p.golpe).push_back(t);
+    } else if (k == "nombre") {
+      std::string v = resto;
+      while (!v.empty() && (v[0] == ' ' || v[0] == '\t')) v.erase(0, 1);
+      while (!v.empty() && (v.back() == '\n' || v.back() == '\r' || v.back() == ' ')) v.pop_back();
+      p.nombre = v;
+    } else if (k == "base") ok = std::sscanf(resto, "%lf", &p.base) == 1;
+    else if (k == "raiz") ok = std::sscanf(resto, "%lf", &p.raiz) == 1;
+    else if (k == "corte") ok = std::sscanf(resto, "%lf", &p.corte) == 1;
+    else if (k == "caida") ok = std::sscanf(resto, "%lf %lf", &p.caidaSt, &p.caidaMs) == 2;
+    else if (k == "retumbo") ok = std::sscanf(resto, "%lf", &p.retumbo) == 1;
+    else if (k == "saturar") ok = std::sscanf(resto, "%lf", &p.saturar) == 1;
+    else if (k == "ruido") ok = std::sscanf(resto, "%lf %lf %lf %lf", &p.ruido.nivel, &p.ruido.caida, &p.ruido.bajo, &p.ruido.alto) == 4;
+    else ok = false;
+  }
+  std::fclose(f);
+  if (!ok) {
+    error = ruta + ": no se entiende la línea " + std::to_string(n);
+    return false;
+  }
+  if (p.base <= 0 || p.cuerpo.empty()) {
+    error = ruta + ": le falta la base o los tonos del cuerpo";
+    return false;
+  }
+  return true;
 }
 
 }  // namespace mvtrongvn
