@@ -6,7 +6,7 @@ verdad. No lleva audio grabado. El primero es el kultrun.
 El nombre viene de *mütrongün*, «dar golpes a algo con un palo o un arma gruesa». El repositorio se
 llama `Mvtrongvn`; en todo lo demás, **Mütrongün**.
 
-Estado: **0.1.0, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
+Estado: **0.1.1, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
 
 ## Qué hay
 

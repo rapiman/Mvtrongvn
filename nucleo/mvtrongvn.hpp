@@ -19,7 +19,8 @@ constexpr double PI = 3.14159265358979323846;
 // Lo que se puede mover de un golpe. Lo medido es: intensidad 1, largo 1, retumbo 0.
 struct Ajustes {
   double volumen = 0.7;     // solo el nivel, no cambia el sonido (con 0,7 el kultrun medido llega a 0,87)
-  double intensidad = 1.0;  // 0..1: cuánto golpe lleva (PROVISIONAL: falta medir golpes suaves y fuertes)
+  double intensidad = 1.0;  // 0..1: la fuerza del golpe (PROVISIONAL: falta medir golpes suaves y fuertes).
+                            // Más suave suena más bajo y, además, con menos golpe: más redondo.
   double largo = 1.0;       // 1 = la cola medida; 2 = el doble de larga
   double retumbo = 9.0;     // dB que se suman a los tonos del cuerpo sobre el corte (a JP le gustó con 9)
 };
@@ -30,18 +31,33 @@ class Tambor {
 
   void ponerParche(const Parche& p) { p_ = &p; }
 
-  // Un golpe en una nota MIDI (puede llevar decimales). La misma nota ahoga a la que sonaba.
+  // Un golpe en una nota MIDI (puede llevar decimales). Un golpe nuevo NO corta al anterior
+  // (2026-11-29, JP: «suena muy duro el golpe en el ritmo»): el parche sigue sonando y el golpe se
+  // suma encima, como en un tambor de verdad. Solo si se juntan demasiados se apaga el más viejo.
   void golpear(double nota, const Ajustes& a = Ajustes()) {
-    for (auto& v : voces_)
-      if (v.nota == nota && v.ahogo == 0) v.ahogo = AHOGO;
+    int vivas = 0;
+    for (const auto& v : voces_)
+      if (v.ahogo == 0) vivas++;
+    for (auto& v : voces_) {
+      if (vivas < MAX_VOCES) break;
+      if (v.ahogo == 0) {
+        v.ahogo = AHOGO;
+        vivas--;
+      }
+    }
     Voz v;
     v.nota = nota;
     const double k = std::pow(2.0, (nota - p_->raiz) / 12.0);  // el tambor entero, más chico o más grande
     const double ret = std::pow(10.0, a.retumbo / 20.0);
     const double largo = a.largo > 0.05 ? a.largo : 0.05;
     const double fuerza = a.intensidad < 0 ? 0 : (a.intensidad > 1 ? 1 : a.intensidad);
-    auto poner = [&](const Tono& t, double nivel, double caida) {
+    // la fuerza baja todo el golpe (0,3 son unos 12 dB menos) y, encima, los tonos del golpe
+    const double nivelTodo = a.volumen * std::pow(fuerza, 1.2);
+    // (un golpe suave toca el cuero más rato: excita menos los tonos de arriba y parte menos de golpe)
+    v.subida = SUBIDA + static_cast<int>((1.0 - fuerza) * 110);
+    auto poner = [&](const Tono& t, double nivelMedido, double caida) {
       const double hz = p_->base * t.razon * k;
+      const double nivel = nivelMedido * std::pow(fuerza > 1e-6 ? fuerza : 1e-6, 0.6 * std::log2(t.razon > 1 ? t.razon : 1));
       if (hz >= 0.45 * fm_ || nivel <= 0) return;
       Giro g;
       const double w = 2.0 * PI * hz / fm_;
@@ -49,8 +65,8 @@ class Tambor {
       const double r = std::exp(-(caida * k) / (8.685889638 * fm_));
       g.cr = r * std::cos(w);
       g.ci = r * std::sin(w);
-      g.x = a.volumen * nivel * std::cos(t.fase);
-      g.y = a.volumen * nivel * std::sin(t.fase);
+      g.x = nivelTodo * nivel * std::cos(t.fase);
+      g.y = nivelTodo * nivel * std::sin(t.fase);
       v.giros.push_back(g);
     };
     for (const auto& t : p_->cuerpo) poner(t, t.nivel * (t.razon >= p_->corte ? ret : 1.0), t.caida / largo);
@@ -73,8 +89,8 @@ class Tambor {
           g.y = g.x * g.ci + g.y * g.cr;
           g.x = x;
         }
-        // (los primeros 0,4 ms suben de cero, para que no parta con un escalón)
-        if (v.edad < SUBIDA) s *= static_cast<double>(v.edad) / SUBIDA;
+        // (los primeros 0,4 ms suben de cero, para que no parta con un escalón; más, si el golpe es suave)
+        if (v.edad < v.subida) s *= static_cast<double>(v.edad) / v.subida;
         v.edad++;
         if (v.ahogo) {
           s *= static_cast<double>(v.ahogo) / AHOGO;
@@ -102,11 +118,13 @@ class Tambor {
     double nota = 0;
     long edad = 0;
     int ahogo = 0;
+    int subida = SUBIDA;
     bool muerta = false;
     std::vector<Giro> giros;
   };
   static constexpr int SUBIDA = 18;   // muestras
-  static constexpr int AHOGO = 220;   // muestras: 5 ms
+  static constexpr int AHOGO = 1323;  // muestras: 30 ms, para que apagar una voz vieja no se oiga
+  static constexpr int MAX_VOCES = 8;
   double fm_;
   const Parche* p_;
   std::vector<Voz> voces_;

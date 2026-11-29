@@ -70,26 +70,42 @@ int main() {
   ver("el retumbo suma solo tonos de arriba: lo que agrega va sobre 200 Hz", hz(dif, 0.05, 0.4) > 200 ? 1 : 0, 1, 0);
   ver("... y se oye: lo agregado esta a menos de 25 dB del total (0,1-0,4 s)", rms(x, 0.1, 0.4) - rms(dif, 0.1, 0.4) < 25 ? 1 : 0, 1, 0);
 
+  // la intensidad (provisional): más suave es más bajo y con menos golpe
   Ajustes suave = a;
-  suave.intensidad = 0;
+  suave.intensidad = 0.3;
   auto sv = tocar(p.raiz, suave, 1.0);
-  ver("sin intensidad el golpe pierde fuerza al partir (pico de los primeros 12 ms)", pico(sv, 0, 0.012) < pico(x, 0, 0.012) ? 1 : 0, 1, 0);
-  ver("... y la cola queda igual (dB, 0,8-1,0 s)", rms(sv, 0.8, 1.0) - rms(x, 0.8, 1.0), 0, 0.5);
+  ver("un golpe suave (0,3) suena unos 12,5 dB mas bajo en la cola (0,8-1,0 s)", rms(x, 0.8, 1.0) - rms(sv, 0.8, 1.0), 12.55, 0.3);
+  ver("... y lleva menos golpe: los primeros 30 ms bajan mas que la cola (dB de mas)", (rms(x, 0, 0.03) - rms(sv, 0, 0.03)) - (rms(x, 0.8, 1.0) - rms(sv, 0.8, 1.0)) > 0.8 ? 1 : 0, 1, 0);
+  Ajustes nada = a;
+  nada.intensidad = 0;
+  ver("sin intensidad no suena", pico(tocar(p.raiz, nada, 0.5), 0, 0.5), 0, 1e-9);
 
   Ajustes mitad = a;
   mitad.volumen = a.volumen * 0.5;
   auto m = tocar(p.raiz, mitad, 1.0);
   ver("el volumen solo cambia el nivel: la mitad son 6 dB menos", rms(x, 0, 1.0) - rms(m, 0, 1.0), 6.02, 0.05);
 
+  // un golpe nuevo no corta al anterior: se suma
   Tambor dos(FM);
   std::vector<float> z(static_cast<size_t>(FM), 0.0f);
   dos.golpear(p.raiz, a);
-  dos.procesar(z.data(), 4410);
+  dos.procesar(z.data(), 22050);
   dos.golpear(p.raiz, a);
-  dos.procesar(z.data() + 4410, 4410);
-  ver("la misma nota ahoga a la anterior: queda una sola voz", dos.cuantasVoces(), 1, 0);
+  dos.procesar(z.data() + 22050, 22050);
+  ver("un golpe nuevo no corta al anterior: quedan las dos voces", dos.cuantasVoces(), 2, 0);
+  double salto = 0;
+  for (size_t i = 22040; i < 22050; i++) salto = std::max(salto, static_cast<double>(std::fabs(z[i] - z[i - 1])));
+  ver("... y la cola del primero sigue hasta el segundo, sin corte (salto entre muestras)", salto < 0.01 ? 1 : 0, 1, 0);
+  Tambor muchos(FM);
+  std::vector<float> w(static_cast<size_t>(FM * 2), 0.0f);
+  for (int k = 0; k < 20; k++) {
+    muchos.golpear(p.raiz, a);
+    muchos.procesar(w.data() + k * 2205, 2205);
+  }
+  muchos.procesar(w.data() + 20 * 2205, 2205);
+  ver("con veinte golpes seguidos no se juntan mas de ocho voces", muchos.cuantasVoces() <= 8 ? 1 : 0, 1, 0);
   bool finito = true;
-  for (float v : z) if (!std::isfinite(v)) finito = false;
+  for (float v : w) if (!std::isfinite(v) || std::fabs(v) > 8) finito = false;
   ver("... y nada se dispara", finito ? 1 : 0, 1, 0);
 
   std::printf("\n%s\n", fallas ? "HAY FALLAS" : "todo bien");

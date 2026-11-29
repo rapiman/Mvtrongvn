@@ -59,9 +59,17 @@ tabla que suena bien, no una descripción limpia del tambor.
   proporción, la rapidez con que se apagan (una octava arriba dura la mitad).
 - **Largo** estira solo las colas del cuerpo. **Retumbo** suma dB a los tonos del cuerpo sobre la
   razón 1,7. **Volumen** es solo nivel.
-- **Intensidad** (0 a 1) por ahora solo baja los tonos del golpe. Es **provisional**: con un solo
-  golpe grabado no se sabe cómo cambia de verdad el sonido con la fuerza.
-- La misma nota ahoga a la anterior en 5 ms, como un tambor que se vuelve a golpear.
+- **Intensidad** (0 a 1) es **provisional**: con un solo golpe grabado no se sabe cómo cambia de
+  verdad el sonido con la fuerza. Por ahora un golpe más suave suena más bajo (nivel ×
+  intensidad^1,2: 0,3 son unos 12 dB menos) y más redondo: cada tono baja más cuanto más arriba
+  está (× intensidad^(0,6·log2 de su razón)), los tonos del golpe bajan además × intensidad, y la
+  partida es más lenta (de 0,4 ms a casi 3 ms). La idea de fondo es cierta (un golpe suave toca
+  el cuero más rato y excita menos lo de arriba); los números son a ojo.
+- **Un golpe nuevo no corta al anterior** (0.1.1; JP: «suena muy duro el golpe en el ritmo»). En la
+  0.1.0 la misma nota ahogaba a la anterior en 5 ms y la intensidad solo bajaba los tonos del
+  golpe: en un ritmo todos los golpes pegaban igual de fuerte y cada uno cortaba la cola del
+  anterior. Ahora el parche sigue sonando y el golpe se suma encima; si se juntan más de ocho
+  voces, se apaga la más vieja en 30 ms.
 
 ## Lo que falta
 
