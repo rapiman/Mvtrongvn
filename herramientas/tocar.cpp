@@ -1,9 +1,11 @@
 // Toca golpes y los deja en un .wav (mono, 16 bits, 44,1 kHz).
 //
-//   tocar salida.wav [nota[:intensidad[:largo[:retumbo]]]@segundo ...] [--normalizar] [--dur S]
+//   tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...]
+//         [--parche kultrun|bombo808] [--normalizar] [--dur S]
 //
-// Sin golpes: uno solo, en la nota en que se grabó el parche. Ejemplos:
+// Sin golpes: uno solo, en la nota propia del parche. Ejemplos:
 //   tocar kultrun.wav
+//   tocar bombo.wav --parche bombo808
 //   tocar ritmo.wav 46@0 46:0.5@0.5 46@1 43@1.25 --dur 4
 #include <cstdint>
 #include <cstdio>
@@ -22,11 +24,20 @@ struct Golpe {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo]]]@segundo ...] [--normalizar] [--dur S]\n");
+    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...] [--parche kultrun|bombo808] [--normalizar] [--dur S]\n");
     return 2;
   }
   const double fm = 44100.0;
-  const Parche& p = kultrun();
+  const Parche* elegido = &kultrun();
+  for (int i = 2; i + 1 < argc; i++)
+    if (std::string(argv[i]) == "--parche") {
+      elegido = parchePorNombre(argv[i + 1]);
+      if (!elegido) {
+        std::fprintf(stderr, "no existe el parche «%s» (hay: kultrun, bombo808)\n", argv[i + 1]);
+        return 2;
+      }
+    }
+  const Parche& p = *elegido;
   std::vector<Golpe> golpes;
   bool normalizar = false;
   double dur = 0;
@@ -34,12 +45,13 @@ int main(int argc, char** argv) {
     std::string s = argv[i];
     if (s == "--normalizar") { normalizar = true; continue; }
     if (s == "--dur" && i + 1 < argc) { dur = std::atof(argv[++i]); continue; }
+    if (s == "--parche" && i + 1 < argc) { i++; continue; }
     Golpe g{0, p.raiz, Ajustes()};
     const size_t arroba = s.find('@');
     if (arroba != std::string::npos) { g.cuando = std::atof(s.c_str() + arroba + 1); s = s.substr(0, arroba); }
-    double* campos[4] = {&g.nota, &g.a.intensidad, &g.a.largo, &g.a.retumbo};
+    double* campos[5] = {&g.nota, &g.a.intensidad, &g.a.largo, &g.a.retumbo, &g.a.caida};
     size_t ini = 0;
-    for (int k = 0; k < 4 && ini <= s.size(); k++) {
+    for (int k = 0; k < 5 && ini <= s.size(); k++) {
       const size_t fin = s.find(':', ini);
       const std::string parte = s.substr(ini, fin == std::string::npos ? std::string::npos : fin - ini);
       if (!parte.empty()) *campos[k] = std::atof(parte.c_str());

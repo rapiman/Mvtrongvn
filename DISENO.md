@@ -65,6 +65,20 @@ tabla que suena bien, no una descripción limpia del tambor.
   está (× intensidad^(0,6·log2 de su razón)), los tonos del golpe bajan además × intensidad, y la
   partida es más lenta (de 0,4 ms a casi 3 ms). La idea de fondo es cierta (un golpe suave toca
   el cuero más rato y excita menos lo de arriba); los números son a ojo.
+- **La caída de altura** (0.2.0). JP: «me interesa más que el 808 tenga esa caída y que el kultrun
+  la maneje de la misma manera aunque sea tenue». El golpe estira el cuero: todo el parche parte
+  más agudo y baja a su nota. Es de todo el tambor a la vez (todos los tonos suben en la misma
+  proporción), baja en curva (constante de tiempo `caidaMs`; a las tres constantes ya casi llegó)
+  y crece con la intensidad (provisional). Cada parche trae la suya (`caidaSt`, `caidaMs`) y el
+  ajuste `caida` la multiplica. Por dentro, cada 16 muestras se corrige el giro de cada tono
+  mientras dura la caída.
+  - **Kultrun**: se probaron caídas de 0 a 6 semitonos contra la grabación. La que mejor calza es
+    un cuarto de semitono en 20 ms, y mejora el ajuste apenas 0,3 dB; con 1 semitono o más
+    empeora. En ese golpe el cuero casi no se estira. La tabla se midió de nuevo con esa caída
+    dentro del modelo (sumarla encima de la tabla vieja empeoraba el calce en 8 dB, porque los
+    tonos del golpe ya habían absorbido lo poco que hay). Calce con la grabación: −25 dB en los
+    primeros 80 ms, igual que antes.
+  - **Bombo tipo 808**: un solo tono, 12 semitonos, 15 ms. No está medido de nada.
 - **Un golpe nuevo no corta al anterior** (0.1.1; JP: «suena muy duro el golpe en el ritmo»). En la
   0.1.0 la misma nota ahogaba a la anterior en 5 ms y la intensidad solo bajaba los tonos del
   golpe: en un ritmo todos los golpes pegaban igual de fuerte y cada uno cortaba la cola del
@@ -84,7 +98,7 @@ tabla que suena bien, no una descripción limpia del tambor.
 4. **Parches calculados desde medidas**: diámetro y tensión dan la nota; de un parche redondo
    ideal se conocen las razones entre sus tonos; cerrado, abierto y doble parche las cambian. Un
    tambor calculado no va a sonar igual a uno medido sin corregirlo con mediciones.
-5. **Los bombos** (abajo): necesitan que la altura caiga, cosa que un tono fijo no hace.
+5. **El bombo tipo 909** (abajo): además de la caída lleva un chasquido y distorsión.
 6. **El plugin** (VST para FL Studio; WAM para Pizarrita) y su carátula.
 
 ## Los bombos que venían del sampler
@@ -98,4 +112,4 @@ de ahí al mudarse el proyecto. Nadie los oyó. Quedan las recetas:
   chasquido de 8 ms (una cuadrada filtrada en 2500 Hz, una quinta arriba, 9 dB más baja) y 8 dB
   de distorsión. En la 909 real la caída es de algo más de dos octavas.
 
-Para tenerlos acá hace falta un tono cuya altura caiga en el tiempo.
+El 808 ya está acá como parche (0.2.0), con la caída en curva en vez de recta. El 909 falta.

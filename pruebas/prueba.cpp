@@ -13,8 +13,8 @@ static void ver(const char* que, double x, double espera, double tol) {
   std::printf("%s  %s: %.4f (se espera %.4f ± %.4f)\n", ok ? "bien " : "FALLA", que, x, espera, tol);
 }
 static const double FM = 44100.0;
-static std::vector<float> tocar(double nota, const Ajustes& a, double seg, Tambor* fuera = nullptr) {
-  Tambor propio(FM);
+static std::vector<float> tocar(double nota, const Ajustes& a, double seg, Tambor* fuera = nullptr, const Parche* par = nullptr) {
+  Tambor propio(FM, par ? *par : kultrun());
   Tambor& t = fuera ? *fuera : propio;
   std::vector<float> x(static_cast<size_t>(seg * FM), 0.0f);
   t.golpear(nota, a);
@@ -69,6 +69,31 @@ int main() {
   for (size_t i = 0; i < s.size(); i++) dif[i] = x[i] - s[i];
   ver("el retumbo suma solo tonos de arriba: lo que agrega va sobre 200 Hz", hz(dif, 0.05, 0.4) > 200 ? 1 : 0, 1, 0);
   ver("... y se oye: lo agregado esta a menos de 25 dB del total (0,1-0,4 s)", rms(x, 0.1, 0.4) - rms(dif, 0.1, 0.4) < 25 ? 1 : 0, 1, 0);
+
+  // la caída de altura: todo el parche parte arriba y baja a su nota
+  Ajustes sinCaida = a;
+  sinCaida.caida = 0;
+  auto sc = tocar(p.raiz, sinCaida, 1.0);
+  std::vector<float> dc(sc.size());
+  for (size_t i = 0; i < sc.size(); i++) dc[i] = x[i] - sc[i];
+  ver("en el kultrun la caida es tenue: cambia el principio (dB bajo el total, 0-40 ms)", rms(x, 0, 0.04) - rms(dc, 0, 0.04) < 40 ? 1 : 0, 1, 0);
+  ver("... y despues queda la misma nota y el mismo nivel (dB de diferencia, 0,5-1,0 s)", rms(x, 0.5, 1.0) - rms(sc, 0.5, 1.0), 0, 0.3);
+  ver("... en 117,7 Hz", hz(sc, 0.5, 1.0), 117.7, 1.5);
+  const Parche& b = bombo808();
+  auto bo = tocar(b.raiz, a, 3.0, nullptr, &b);
+  size_t medio = 0;  // la primera media vuelta: del arranque al primer cruce hacia abajo
+  for (size_t i = 1; i < bo.size(); i++)
+    if (bo[i - 1] > 0 && bo[i] <= 0) {
+      medio = i;
+      break;
+    }
+  ver("el bombo 808 parte arriba: la primera media vuelta va sobre 100 Hz", FM / (2.0 * medio) > 100 ? 1 : 0, 1, 0);
+  ver("... y cae a su nota, Do 2 (Hz, 0,2-1,0 s)", hz(bo, 0.2, 1.0), 65.4, 1.5);
+  Ajustes bs = a;
+  bs.caida = 0;
+  auto bq = tocar(b.raiz, bs, 0.3, nullptr, &b);
+  ver("... y sin caida es un tono fijo desde el principio (Hz, 0-0,2 s)", hz(bq, 0.0, 0.2), 65.4, 5);
+  ver("el bombo no satura (pico)", pico(bo, 0, 3.0) < 1 ? 1 : 0, 1, 0);
 
   // la intensidad (provisional): más suave es más bajo y con menos golpe
   Ajustes suave = a;

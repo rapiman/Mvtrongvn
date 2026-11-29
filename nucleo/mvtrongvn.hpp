@@ -23,6 +23,7 @@ struct Ajustes {
                             // Más suave suena más bajo y, además, con menos golpe: más redondo.
   double largo = 1.0;       // 1 = la cola medida; 2 = el doble de larga
   double retumbo = 9.0;     // dB que se suman a los tonos del cuerpo sobre el corte (a JP le gustó con 9)
+  double caida = 1.0;       // cuánta caída de altura: 1 = la del parche, 0 = sin caída, 2 = el doble
 };
 
 class Tambor {
@@ -55,16 +56,22 @@ class Tambor {
     const double nivelTodo = a.volumen * std::pow(fuerza, 1.2);
     // (un golpe suave toca el cuero más rato: excita menos los tonos de arriba y parte menos de golpe)
     v.subida = SUBIDA + static_cast<int>((1.0 - fuerza) * 110);
+    // LA CAÍDA DE ALTURA: el golpe estira el cuero y todo el parche parte más agudo y baja a su
+    // nota. Es de todo el tambor a la vez (todos los tonos suben en la misma proporción) y crece
+    // con la fuerza del golpe (PROVISIONAL, como todo lo de la intensidad).
+    v.desvio = p_->caidaSt * (a.caida > 0 ? a.caida : 0) * fuerza;
+    const double tau = (p_->caidaMs > 0.1 ? p_->caidaMs : 0.1) * 0.001 * fm_ / k;  // en muestras
+    v.baja = std::exp(-static_cast<double>(PASO) / tau);
     auto poner = [&](const Tono& t, double nivelMedido, double caida) {
       const double hz = p_->base * t.razon * k;
       const double nivel = nivelMedido * std::pow(fuerza > 1e-6 ? fuerza : 1e-6, 0.6 * std::log2(t.razon > 1 ? t.razon : 1));
       if (hz >= 0.45 * fm_ || nivel <= 0) return;
       Giro g;
-      const double w = 2.0 * PI * hz / fm_;
+      g.w = 2.0 * PI * hz / fm_;
       // al achicar el tambor todo pasa más rápido: la caída sube con la altura
-      const double r = std::exp(-(caida * k) / (8.685889638 * fm_));
-      g.cr = r * std::cos(w);
-      g.ci = r * std::sin(w);
+      g.r = std::exp(-(caida * k) / (8.685889638 * fm_));
+      g.cr = g.r * std::cos(g.w);
+      g.ci = g.r * std::sin(g.w);
       g.x = nivelTodo * nivel * std::cos(t.fase);
       g.y = nivelTodo * nivel * std::sin(t.fase);
       v.giros.push_back(g);
@@ -82,6 +89,16 @@ class Tambor {
     for (auto& v : voces_) {
       double energia = 0;
       for (int i = 0; i < n; i++) {
+        // cada PASO muestras, mientras dure la caída, se corrige el giro de cada tono
+        if (v.desvio > 0 && v.edad % PASO == 0) {
+          const bool sigue = v.desvio > FIN_DESVIO;
+          const double f = sigue ? std::pow(2.0, v.desvio / 12.0) : 1.0;
+          for (auto& g : v.giros) {
+            g.cr = g.r * std::cos(g.w * f);
+            g.ci = g.r * std::sin(g.w * f);
+          }
+          v.desvio = sigue ? v.desvio * v.baja : 0;
+        }
         double s = 0;
         for (auto& g : v.giros) {
           s += g.y;
@@ -112,19 +129,23 @@ class Tambor {
 
  private:
   struct Giro {
-    double x, y, cr, ci;
+    double x, y, cr, ci, w, r;
   };
   struct Voz {
     double nota = 0;
     long edad = 0;
     int ahogo = 0;
     int subida = SUBIDA;
+    double desvio = 0;  // semitonos que va arriba ahora
+    double baja = 0;    // por cuánto se multiplica el desvío cada PASO
     bool muerta = false;
     std::vector<Giro> giros;
   };
   static constexpr int SUBIDA = 18;   // muestras
   static constexpr int AHOGO = 1323;  // muestras: 30 ms, para que apagar una voz vieja no se oiga
   static constexpr int MAX_VOCES = 8;
+  static constexpr int PASO = 16;                // muestras entre correcciones de la caída
+  static constexpr double FIN_DESVIO = 0.002;    // semitonos: bajo esto la caída terminó
   double fm_;
   const Parche* p_;
   std::vector<Voz> voces_;
