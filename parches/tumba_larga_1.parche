@@ -1,12 +1,12 @@
-# Mütrongün — parche: medido con `medir` de conga_larga.wav
-nombre Conga larga
+# Mütrongün — parche: medido con `medir` de un sonido propio de JP, armado para que se pareciera a una tumba (no es una grabación)
+nombre Tumba larga 1
 base 185.9767
 raiz 54.00
 corte 99.000
 caida 0.000 10.00
 retumbo 0.00
 saturar 0.00
-ruido 0.155196 55.9 557.2 1676.9
+ruido 0.583513 865.5 121.1 958.2
 cuerpo
 1.00000 49.6 0.978112 -2.8711
 1.68223 77.9 0.059350 0.2682

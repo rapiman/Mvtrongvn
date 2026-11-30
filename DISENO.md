@@ -85,7 +85,7 @@ tabla que suena bien, no una descripción limpia del tambor.
   anterior. Ahora el parche sigue sonando y el golpe se suma encima; si se juntan más de ocho
   voces, se apaga la más vieja en 30 ms.
 
-- **El roce** (0.3.0; filtro de cuatro polos desde 0.3.1): un ruido corto, filtrado con un pasa banda entre `bajo` y
+- **El roce** (0.3.0): un ruido corto, filtrado con un pasa banda de dos polos entre `bajo` y
   `alto` Hz, que parte con `nivel` y cae `caida` dB/s. Escala con la fuerza como los tonos del golpe
   y, como todo, se achica o agranda con la nota.
 - **Saturar** (0.3.0): `tanh(empuje·s)/tanh(empuje)` por voz, con el empuje en dB; el volumen va
@@ -109,19 +109,30 @@ hace los mismos pasos que se hicieron a mano con el kultrun:
 6. Nivel y fase de cada tono: mínimos cuadrados sobre los primeros 500 ms, con esa caída.
 7. Golpe: sobre lo que sobra en los primeros 250 ms, se busca el pico (primeros 50 ms), se prueba
    ±6 Hz y ocho caídas (60 a 3000 dB/s), se resta y se repite, hasta 40 o hasta que deje de ayudar.
-8. Roce: lo que todavía sobra, mirado solo desde 2,5 veces la nota base hacia arriba (abajo sobran
-   tonos mal explicados, 0.3.1). El piso parejo (de 100 a 250 ms) también son tonos mal explicados;
-   el roce es solo lo que pasa por encima al principio. Su caída, la recta de lo que va por encima;
-   su banda, del 10 % al 90 % de su energía; su nivel, el que da la recta al partir con el ruido y
-   el filtro del núcleo.
-
-**Lo que no calza (2026-11-30).** Cencerros (tres) y timbaletas de un Roland SPD-20 (tres): la
-forma de onda queda entre −5 y −10 dB, y ni el mejor ajuste posible con 60 tonos (ESPRIT) pasa de
-−16 dB en un cencerro ni de −9 dB en una timbaleta. El cencerro bota la mitad de su energía en los
-primeros 2 a 4 ms y suena con racimos de tonos muy juntos; JP: «son otra cosa», quedan fuera. Las
-timbaletas están en estudio: JP va a pasar otras para ver si es la marca.
+8. Roce: lo que todavía sobra. El piso parejo (de 100 a 250 ms) son tonos mal explicados; el roce
+   es solo lo que pasa por encima al principio. Su banda va del 10 % al 90 % de su energía; su
+   nivel, el que da esa energía con el ruido y el filtro del núcleo.
 9. Comprueba tocándolo con el núcleo y midiendo el error contra la grabación (sin el roce, porque
    el ruido es al azar y no se puede comparar muestra a muestra).
+
+**El golpe, a oído (2026-11-30).** Se probaron cuatro maneras con la tumba y un timbal: A, el roce
+de la 0.3.0 (este); B, un roce medido solo sobre el cuerpo, con filtro de cuatro polos (calza mejor
+en números sobre 500 Hz, pero el ruido «al pegar» no gustó); C, sin roce; D, sesenta tonos cortos
+agudos en vez de ruido. JP eligió **A**, para las congas y para el timbal; B (0.3.1) se deshizo en
+la 0.3.2. Los números no mandan aquí: manda cómo suena.
+
+**Lo que no calza (2026-11-30).** Cencerros (tres): la mitad de su energía en los primeros 2 a 4 ms
+y racimos de tonos muy juntos; ni el mejor ajuste posible con 60 tonos (ESPRIT) pasa de −16 dB. JP:
+«son otra cosa», quedan fuera. Timbales (los del Roland SPD-20 y nueve más de otras fuentes): con
+todos, el reparto de graves y agudos queda a 4–8 dB (en las congas, 2–3); no es la marca, es el
+instrumento. Sus parches no entran al repositorio (son muestras de terceros).
+
+**Las congas por nombre (2026-11-30).** De mayor a menor (Wikipedia, Ecured, fichas de Meinl):
+supertumba o rebajador (hasta 14"), tumba, salidor o hembra (12–12,5"), conga, tres dos o macho
+(11,5–12"), quinto (~11"), requinto (<10"), ricardo (~9"). Hembra y macho son relativos (el grande
+y el chico del par). La nota depende sobre todo de la tensión; el diámetro, del rango. Los parches
+que faltaban (supertumba, requinto, ricardo) se calcularon pasando el medido más cercano a otro
+diámetro con la misma tensión: la nota se multiplica por la razón de diámetros.
 
 La prueba del núcleo arma un golpe con un parche conocido y verifica que `medir` lo devuelve: la
 nota, las razones, las caídas y la caída de altura.

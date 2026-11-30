@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.2 — 2026-11-30
+- **El roce vuelve a la 0.3.0** (JP eligió a oído: «la A es la mejor», para las congas y para el timbal). Se deshacen el roce medido solo sobre el cuerpo y el filtro de cuatro polos de la 0.3.1; el chasquido del 909 vuelve a 0,30.
+- **Las congas con su nombre**: «sesto» pasa a `conga_3_2` («Conga 3-2») y «conga larga» a `tumba_larga_1` («Tumba larga 1»: es un sonido propio de JP, armado para que pareciera tumba, no una grabación).
+- **Las que faltaban, calculadas**: `supertumba` (de la tumba, 12,5" → 14"), `requinto` (del quinto, 11" → 9,75") y `ricardo` (del quinto, 11" → 9").
+- En el README, la tabla de las congas por nombre, diámetro y nota. En `DISENO.md`, las cuatro maneras de golpe probadas y lo de los timbales.
+
 ## 0.3.1 — 2026-11-30
 - **Al roce de `medir` le faltaba el golpe** (JP, de la tumba: «le falta golpe»). Se medía con todo lo que sobraba, y abajo eso son más bien tonos mal explicados: la banda quedaba en los graves y el roce se apagaba muy luego. Ahora se mide solo desde 2,5 veces la nota base hacia arriba, y su nivel sale de la recta de la caída y no del tramo más fuerte. En la tumba, lo de 500 Hz hacia arriba pasa de apagarse en 20 ms a seguir a la grabación.
 - **El filtro del roce pasa dos veces** por la etapa de dos polos: con una sola, los agudos se colaban (en la conga larga, 20 dB sobre la grabación). El chasquido del 909 sube de 0,30 a 0,38 para sonar igual de fuerte.

@@ -6,7 +6,7 @@ verdad. No lleva audio grabado. El primero es el kultrun.
 El nombre viene de *mütrongün*, «dar golpes a algo con un palo o un arma gruesa». El repositorio se
 llama `Mvtrongvn`; en todo lo demás, **Mütrongün**.
 
-Estado: **0.3.1, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
+Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
 
 ## Qué hay
 
@@ -15,7 +15,7 @@ Estado: **0.3.1, núcleo en C++ y una herramienta de consola**. Todavía no hay 
 - `nucleo/parches.hpp` — los parches de adentro: el kultrun (medido) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
 - `herramientas/tocar.cpp` — toca golpes y los deja en un `.wav`.
 - `herramientas/medir.cpp` — mide un golpe grabado y deja su parche en un archivo `.parche`.
-- `parches/` — parches medidos con `medir`: tumba, sesto, quinto, conga larga y el kultrun.
+- `parches/` — las congas, de la más grande a la más chica, y el kultrun medido (ver abajo).
 - `pruebas/prueba.cpp` — las pruebas del núcleo.
 - `DISENO.md` — por qué es así, qué se midió y qué falta.
 
@@ -27,10 +27,25 @@ Estado: **0.3.1, núcleo en C++ y una herramienta de consola**. Todavía no hay 
     ./bin/tocar kultrun.wav                         # un golpe, como se grabó
     ./bin/tocar ritmo.wav 46@0 46:0.4@0.5 43@1 --dur 4
     ./bin/tocar bombo.wav --parche bombo808
-    ./bin/tocar conga.wav --parche parches/conga_larga.parche
+    ./bin/tocar conga.wav --parche parches/conga_3_2.parche
 
 Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo`. La nota es MIDI (el kultrun medido
 suena en la 46); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída.
+
+## Las congas
+
+De la más grande a la más chica. «Medido» es con `medir` desde una grabación; «calculado» es el
+medido más cercano pasado a otro diámetro con la misma tensión.
+
+| Parche | Nombre y otros nombres | Diámetro típico | Nota | De dónde |
+|---|---|---|---|---|
+| `supertumba` | supertumba, rebajador, re-tumbadora | hasta 14" | 167 Hz | calculado de la tumba |
+| `tumba` | tumba, salidor, hembra | 12–12,5" | 187 Hz | medido |
+| `tumba_larga_1` | tumba larga 1 | — | 186 Hz | medido de un sonido propio de JP, armado para que pareciera tumba |
+| `conga_3_2` | conga, tres dos, tres golpes, segundo, macho | 11,5–12" | 205 Hz | medido |
+| `quinto` | quinto | ~11" | 255 Hz | medido (`--min 80`) |
+| `requinto` | requinto, super quinto | menos de 10" | 288 Hz | calculado del quinto |
+| `ricardo` | ricardo (se toca colgado del hombro) | ~9" | 312 Hz | calculado del quinto |
 
 ## Medir un instrumento nuevo
 
