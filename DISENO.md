@@ -134,6 +134,13 @@ y el chico del par). La nota depende sobre todo de la tensión; el diámetro, de
 que faltaban (supertumba, requinto, ricardo) se calcularon pasando el medido más cercano a otro
 diámetro con la misma tensión: la nota se multiplica por la razón de diámetros.
 
+**El quinto, sin ruido (0.3.3).** En el quinto, el roce medido quedaba en 237–355 Hz, justo
+alrededor de su nota: era tono que el modelo no alcanzó a explicar, y se oía como ruido (también en
+requinto y ricardo, que salen de él). Además, `--min` no se aplicaba a los tonos del golpe, y uno
+se quedó con el zumbido de 60 Hz de la grabación. Ahora `--min` vale también para el golpe, y el
+quinto va sin roce. Si un roce medido cae en una banda angosta pegada a la nota, conviene
+desconfiar de él.
+
 La prueba del núcleo arma un golpe con un parche conocido y verifica que `medir` lo devuelve: la
 nota, las razones, las caídas y la caída de altura.
 

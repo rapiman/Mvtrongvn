@@ -430,7 +430,7 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
     const auto R = espectro(r, 0, n50, N2);
     size_t im = 0;
     double mm = -1;
-    for (size_t i = static_cast<size_t>(40 / df2); i < R.size() && i * df2 < tope; i++)
+    for (size_t i = static_cast<size_t>(std::max(40.0, o.minHz) / df2); i < R.size() && i * df2 < tope; i++)
       if (R[i] > mm) {
         mm = R[i];
         im = i;

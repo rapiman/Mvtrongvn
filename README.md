@@ -43,7 +43,7 @@ medido más cercano pasado a otro diámetro con la misma tensión.
 | `tumba` | tumba, salidor, hembra | 12–12,5" | 187 Hz | medido |
 | `tumba_larga_1` | tumba larga 1 | — | 186 Hz | medido de un sonido propio de JP, armado para que pareciera tumba |
 | `conga_3_2` | conga, tres dos, tres golpes, segundo, macho | 11,5–12" | 205 Hz | medido |
-| `quinto` | quinto | ~11" | 255 Hz | medido (`--min 80`) |
+| `quinto` | quinto | ~11" | 255 Hz | medido (`--min 80 --sin-ruido`) |
 | `requinto` | requinto, super quinto | menos de 10" | 288 Hz | calculado del quinto |
 | `ricardo` | ricardo (se toca colgado del hombro) | ~9" | 312 Hz | calculado del quinto |
 

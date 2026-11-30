@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.3.3 — 2026-11-30
+- **Quinto, requinto y ricardo sin el ruido que no debía venir** (JP: «tienen un ruido que no debería venir»). Eran dos cosas: un tono del golpe en 59 Hz que caía lento, el zumbido de la grabación (`--min` no se aplicaba a los tonos del golpe: ahora sí), y un roce en una banda angosta alrededor de la nota (237–355 Hz), que era tono mal explicado y no golpe. El quinto se midió de nuevo con `--min 80 --sin-ruido`, y requinto y ricardo se calcularon otra vez de él.
+
 ## 0.3.2 — 2026-11-30
 - **El roce vuelve a la 0.3.0** (JP eligió a oído: «la A es la mejor», para las congas y para el timbal). Se deshacen el roce medido solo sobre el cuerpo y el filtro de cuatro polos de la 0.3.1; el chasquido del 909 vuelve a 0,30.
 - **Las congas con su nombre**: «sesto» pasa a `conga_3_2` («Conga 3-2») y «conga larga» a `tumba_larga_1` («Tumba larga 1»: es un sonido propio de JP, armado para que pareciera tumba, no una grabación).
