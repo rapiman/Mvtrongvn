@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.3.4 — 2026-11-30
+- **Los tonos del golpe se apagan más rápido que el cuerpo** (al menos 1,5 veces la caída del medio del cuerpo). Quedaba un ruido en el golpe del quinto (JP: «sigue habiendo ruido en el golpe»): eran tonos del golpe pegados a la nota y más lentos que el cuerpo, que se batían entre ellos. JP: «eso era, aplícalo a todo». Se midieron de nuevo todos los parches de `parches/` y se calcularon otra vez supertumba, requinto y ricardo. El kultrun de adentro no cambia (no salió de `medir`).
+
 ## 0.3.3 — 2026-11-30
 - **Quinto, requinto y ricardo sin el ruido que no debía venir** (JP: «tienen un ruido que no debería venir»). Eran dos cosas: un tono del golpe en 59 Hz que caía lento, el zumbido de la grabación (`--min` no se aplicaba a los tonos del golpe: ahora sí), y un roce en una banda angosta alrededor de la nota (237–355 Hz), que era tono mal explicado y no golpe. El quinto se midió de nuevo con `--min 80 --sin-ruido`, y requinto y ricardo se calcularon otra vez de él.
 

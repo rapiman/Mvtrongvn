@@ -421,6 +421,12 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
   std::vector<std::vector<double>> env(8, std::vector<double>(ng));
   for (int j = 0; j < 8; j++)
     for (size_t i = 0; i < ng; i++) env[j][i] = std::exp(-(i / fm) * cg[j] / 8.685889638);
+  // (un tono del golpe tiene que apagarse al menos 1,5 veces más rápido que el cuerpo: si no, queda
+  // sonando pegado a los tonos del cuerpo, se baten y se oye como un zumbido o un ruido, como en el
+  // quinto de la 0.3.3)
+  std::vector<double> ordenadas(caidas);
+  std::sort(ordenadas.begin(), ordenadas.end());
+  const double minGolpe = 1.5 * ordenadas[ordenadas.size() / 2];
   const size_t N2 = 1u << 16;
   const double df2 = fm / N2;
   double eAntes = energia(r.data(), n80);
@@ -445,6 +451,7 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
         cs[i] = std::cos(2 * PI * f * I[i]);
       }
       for (int j = 0; j < 8; j++) {
+        if (cg[j] < minGolpe && j < 7) continue;
         for (size_t i = 0; i < ng; i++) {
           B[0][i] = env[j][i] * sn[i];
           B[1][i] = env[j][i] * cs[i];

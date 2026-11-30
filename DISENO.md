@@ -109,6 +109,8 @@ hace los mismos pasos que se hicieron a mano con el kultrun:
 6. Nivel y fase de cada tono: mínimos cuadrados sobre los primeros 500 ms, con esa caída.
 7. Golpe: sobre lo que sobra en los primeros 250 ms, se busca el pico (primeros 50 ms), se prueba
    ±6 Hz y ocho caídas (60 a 3000 dB/s), se resta y se repite, hasta 40 o hasta que deje de ayudar.
+   Desde 0.3.4, solo caídas de al menos 1,5 veces la del medio del cuerpo: un tono del golpe más
+   lento que el cuerpo y pegado a él se bate con los demás y se oye como ruido (el quinto).
 8. Roce: lo que todavía sobra. El piso parejo (de 100 a 250 ms) son tonos mal explicados; el roce
    es solo lo que pasa por encima al principio. Su banda va del 10 % al 90 % de su energía; su
    nivel, el que da esa energía con el ruido y el filtro del núcleo.
