@@ -15,7 +15,7 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
 - `nucleo/parches.hpp` — los parches de adentro: el kultrun (medido) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
 - `herramientas/tocar.cpp` — toca golpes y los deja en un `.wav`.
 - `herramientas/medir.cpp` — mide un golpe grabado y deja su parche en un archivo `.parche`.
-- `parches/` — las congas, de la más grande a la más chica, y el kultrun medido (ver abajo).
+- `parches/` — las congas, de la más grande a la más chica, los bongos y el kultrun medido (ver abajo).
 - `pruebas/prueba.cpp` — las pruebas del núcleo.
 - `DISENO.md` — por qué es así, qué se midió y qué falta.
 
@@ -46,6 +46,18 @@ medido más cercano pasado a otro diámetro con la misma tensión.
 | `quinto` | quinto | ~11" | 255 Hz | medido (`--min 80 --sin-ruido --golpe-rapido`) |
 | `requinto` | requinto, super quinto | menos de 10" | 288 Hz | calculado del quinto |
 | `ricardo` | ricardo (se toca colgado del hombro) | ~9" | 312 Hz | calculado del quinto |
+
+## Los bongos
+
+Medidos con `medir --sin-ruido` de muestras (sin roce: con él, el golpe sonaba áspero). En un
+juego de bongó, el macho es el chico y agudo (de 6,5" a 7,25") y la hembra el grande y grave (de 7,5"
+a 9"). Estos están a un semitono, así que no se sabe si son los dos tambores o uno con varios golpes.
+
+| Parche | Tono grave | De dónde |
+|---|---|---|
+| `bongo_1` | 345 Hz | medido (Bongo_001; el 002 es igual) |
+| `bongo_2` | 367 Hz | medido (Bongo_005) |
+| `bongo_3` | (resuena en 620–710 Hz) | medido (Bongo_003); calza poco |
 
 ## Medir un instrumento nuevo
 

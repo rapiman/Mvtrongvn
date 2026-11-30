@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.3.6 — 2026-11-30
+- **Bongos**: `bongo_1` (tono grave 345 Hz), `bongo_2` (367 Hz) y `bongo_3` (un golpe que queda resonando; calza poco), medidos de muestras **sin roce** (JP: «todo lo resuelve con un ruido para hacer golpe que va muy mal»; «sin ruido va mejor»). En los bongos, los tonos del golpe solos ya llegan al nivel de agudos del original. No se sabe si son dos tambores (macho y hembra) o uno con varios golpes: están a un semitono. El golpe «dedos» de conga queda fuera.
+
 ## 0.3.5 — 2026-11-30
 - **El golpe rápido queda como opción, `--golpe-rapido`**, y no para todos. Con la 0.3.4, JP: «el kultrun pasó a sonar como una caja, y las tumbas no tienen golpe». Vuelven a la 0.3.3 el kultrun medido, la tumba, la tumba larga 1 y la supertumba. Siguen con golpe rápido el quinto (y requinto y ricardo, que salen de él) y la conga 3-2.
 
