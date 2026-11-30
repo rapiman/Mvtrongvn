@@ -136,7 +136,13 @@ tono unas 1,37 veces sobre el primero:
 | **La buscada** | 127–135 y 172–183 Hz | baja 1 semitono en 350 ms (135 → 127 Hz) |
 | Muy estirado | 141–147 y 192–196 Hz, también 285 Hz | baja menos de 1 semitono en 50 ms (152 → 145 Hz) |
 
-Mientras más flojo, más baja la nota y más lento. Golpeando en otros lugares mandan otros tonos
+Mientras más flojo, más baja la nota y más lento.
+
+Sus tonos fuertes quedan en 1 : 1,53 : 2,01 : 2,51 (129,5, 198,5, 260,8 y 324,8 Hz): el orden casi
+armónico de un timbal cerrado, que viene del aire de la caja; en un cuero abierto, esos tonos
+irían en 1 : 1,34 : 1,66 : 1,98. Como la medición ya trae el efecto de la caja, un kultrun de la
+misma forma y otro diámetro se calcula pasándolo de tamaño (0.3.8: 35, 45 y 50 cm). Al achicarlo
+mucho (30 cm) el golpe de arriba sube a ~16 kHz y suena falso. Golpeando en otros lugares mandan otros tonos
 (en el muy estirado: 154, 222 y 291 Hz; el de 222 suena a orilla). Las semillas de adentro se
 dejaron fuera.
 

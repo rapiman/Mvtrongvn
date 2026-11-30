@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.3.8 — 2026-11-30
+- **Kultrun de 35, 45 y 50 cm**, calculados del kultrun de JP (40 cm) con la misma tensión y la misma forma: 148, 115 y 104 Hz. JP: «el de 35 cm está bien y el de 45 cm también, me gustan»; del de 50: «te creo». El de 30 cm (173 Hz) quedó fuera: «suena ya muy chico y el golpe suena más falso».
+
 ## 0.3.7 — 2026-11-30
 - **`medir --agudos N`**: el golpe de arriba, sin ruido. Por cada octava desde 2,5 veces la nota, `medir` mide cuánto suena lo que sobra al partir y cómo se apaga, y reparte N tonos fijos en esa octava con esa energía y esa caída. Lo de arriba del golpe son muchos tonos chicos que uno por uno no se alcanzan a medir; con esto el golpe queda octava por octava cerca de la grabación. No cambia los parches que ya estaban.
 - **`parches/kultrun.parche`**: el kultrun de JP en la afinación que buscaba (parte en 135 Hz, baja a 127 Hz), medido de un golpe con `--sin-ruido --agudos 20 --max 12000`. JP: «es perfecto». El kultrun de adentro del núcleo (117,7 Hz) es otro y se queda.

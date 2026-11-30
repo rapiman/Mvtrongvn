@@ -67,6 +67,15 @@ afinaciones (aflojado y muy estirado) están anotadas en `DISENO.md`. El kultrun
 núcleo (`--parche kultrun`, 117,7 Hz) es otro; `kultrun_medido` es ese mismo medido con `medir`.
 Ojo: `--parche kultrun` toma el de adentro; para este, `--parche parches/kultrun.parche`.
 
+Calculados de ese, con la misma tensión y la misma forma (la nota baja en proporción al diámetro):
+
+| Parche | Diámetro | Nota principal |
+|---|---|---|
+| `kultrun_35` | 35 cm | 148 Hz |
+| `kultrun` | 40 cm | 129,5 Hz (medido) |
+| `kultrun_45` | 45 cm | 115 Hz |
+| `kultrun_50` | 50 cm | 104 Hz |
+
 ## Medir un instrumento nuevo
 
     ./bin/medir golpe.wav                       # deja golpe.parche al lado
