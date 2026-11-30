@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.3.7 — 2026-11-30
+- **`medir --agudos N`**: el golpe de arriba, sin ruido. Por cada octava desde 2,5 veces la nota, `medir` mide cuánto suena lo que sobra al partir y cómo se apaga, y reparte N tonos fijos en esa octava con esa energía y esa caída. Lo de arriba del golpe son muchos tonos chicos que uno por uno no se alcanzan a medir; con esto el golpe queda octava por octava cerca de la grabación. No cambia los parches que ya estaban.
+- **`parches/kultrun.parche`**: el kultrun de JP en la afinación que buscaba (parte en 135 Hz, baja a 127 Hz), medido de un golpe con `--sin-ruido --agudos 20 --max 12000`. JP: «es perfecto». El kultrun de adentro del núcleo (117,7 Hz) es otro y se queda.
+
 ## 0.3.6 — 2026-11-30
 - **Bongos**: `bongo_1` (tono grave 345 Hz), `bongo_2` (367 Hz) y `bongo_3` (un golpe que queda resonando; calza poco), medidos de muestras **sin roce** (JP: «todo lo resuelve con un ruido para hacer golpe que va muy mal»; «sin ruido va mejor»). En los bongos, los tonos del golpe solos ya llegan al nivel de agudos del original. No se sabe si son dos tambores (macho y hembra) o uno con varios golpes: están a un semitono. El golpe «dedos» de conga queda fuera.
 

@@ -119,6 +119,27 @@ hace los mismos pasos que se hicieron a mano con el kultrun:
 9. Comprueba tocándolo con el núcleo y midiendo el error contra la grabación (sin el roce, porque
    el ruido es al azar y no se puede comparar muestra a muestra).
 
+7b. Agudos del golpe (`--agudos N`, 0.3.7): por cada octava desde 2,5 veces la nota (hasta `--max`),
+   se filtra lo que sobra a esa octava, se mide su nivel al partir y la recta de su caída en los
+   primeros 60 ms, y se reparten N tonos fijos (frecuencias y fases al azar, pero siempre las
+   mismas) con esa energía y esa caída. No es ruido: suena igual cada vez. Sirve cuando el golpe
+   de arriba son muchos tonos chicos (el kultrun de JP: sin esto, sobre 1,6 kHz quedaba 25 a 50 dB
+   por debajo de la grabación; con esto, a pocos dB).
+
+**El kultrun de JP (2026-11-30).** Cuero de 40 cm de diámetro, 17 cm de alto, boca de abajo de
+17 cm, madera de unos 2 cm (medidas a ojo). Tres afinaciones grabadas, siempre con el segundo
+tono unas 1,37 veces sobre el primero:
+
+| Afinación | Tonos | La nota mientras suena |
+|---|---|---|
+| Aflojado («completamente desafinado») | 64 y 88 Hz | baja unos 5 semitonos en 200 ms (85 → 64 Hz) |
+| **La buscada** | 127–135 y 172–183 Hz | baja 1 semitono en 350 ms (135 → 127 Hz) |
+| Muy estirado | 141–147 y 192–196 Hz, también 285 Hz | baja menos de 1 semitono en 50 ms (152 → 145 Hz) |
+
+Mientras más flojo, más baja la nota y más lento. Golpeando en otros lugares mandan otros tonos
+(en el muy estirado: 154, 222 y 291 Hz; el de 222 suena a orilla). Las semillas de adentro se
+dejaron fuera.
+
 **El golpe, a oído (2026-11-30).** Se probaron cuatro maneras con la tumba y un timbal: A, el roce
 de la 0.3.0 (este); B, un roce medido solo sobre el cuerpo, con filtro de cuatro polos (calza mejor
 en números sobre 500 Hz, pero el ruido «al pegar» no gustó); C, sin roce; D, sesenta tonos cortos

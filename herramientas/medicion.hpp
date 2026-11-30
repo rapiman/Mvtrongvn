@@ -229,6 +229,7 @@ struct Opciones {
   double minHz = 30, maxHz = 6000;
   bool ruido = true;       // medir el roce
   bool golpeRapido = false; // los tonos del golpe se apagan más rápido que el cuerpo
+  int agudos = 0;           // tonos del golpe por octava sobre el cuerpo (0 = no)
   double corte = 99, retumbo = 0;
 };
 
@@ -481,6 +482,50 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
     const double eAhora = energia(r.data(), n80);
     if (eAhora > eAntes * 0.998) break;
     eAntes = eAhora;
+  }
+  // 7b. los agudos del golpe (--agudos N): lo de arriba del golpe son muchos tonos chicos, que
+  // uno por uno no se alcanzan a medir. Por cada octava desde 2,5 veces la nota se mide cuánto
+  // suena lo que sobra al partir y cómo se apaga, y se reparten N tonos fijos en esa octava con esa
+  // energía y esa caída. Siempre suena igual (no es ruido), y llena el golpe de arriba
+  if (o.agudos > 0) {
+    auto biquad = [&](std::vector<double>& v, double fc, bool alto) {
+      const double w = 2 * PI * fc / fm, al = std::sin(w) / (2 * 0.7071), a0 = 1 + al, cw = std::cos(w);
+      const double b0 = (alto ? (1 + cw) / 2 : (1 - cw) / 2) / a0, b1 = (alto ? -(1 + cw) : (1 - cw)) / a0, a1 = -2 * cw / a0, a2 = (1 - al) / a0;
+      for (int vez = 0; vez < 2; vez++) {
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (size_t i = 0; i < v.size(); i++) {
+          const double y = b0 * v[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1; x1 = v[i]; y2 = y1; y1 = y; v[i] = y;
+        }
+      }
+    };
+    uint32_t semilla = 12345;
+    auto azar = [&]() { semilla ^= semilla << 13; semilla ^= semilla >> 17; semilla ^= semilla << 5; return (semilla & 0xFFFFFF) / 16777216.0; };
+    const size_t h = std::max<size_t>(1, static_cast<size_t>(0.005 * fm));
+    for (double lo = std::max(o.minHz, 2.5 * base); lo < tope; lo *= 2) {
+      const double hi = std::min(tope, 2 * lo);
+      std::vector<double> rb(r);
+      biquad(rb, lo, true);
+      if (hi < tope) biquad(rb, hi, false);
+      // la envolvente de la octava cada 5 ms, y la recta de su caída en los primeros 60 ms
+      std::vector<double> tt, dd;
+      for (size_t d = 0; d + h <= std::min(rb.size(), static_cast<size_t>(0.06 * fm)); d += h) {
+        tt.push_back((d + h / 2.0) / fm);
+        dd.push_back(10 * std::log10(energia(rb.data() + d, h) / h + 1e-20));
+      }
+      if (tt.size() < 3) continue;
+      double st = 0, sd = 0, stt = 0, std_ = 0;
+      const double cnt = static_cast<double>(tt.size());
+      for (size_t j = 0; j < tt.size(); j++) { st += tt[j]; sd += dd[j]; stt += tt[j] * tt[j]; std_ += tt[j] * dd[j]; }
+      const double pend = (cnt * std_ - st * sd) / (cnt * stt - st * st), corte0 = (sd - pend * st) / cnt;
+      const double caida = std::min(3000.0, std::max(30.0, -pend));
+      const double rmsAlPartir = std::sqrt(std::pow(10.0, corte0 / 10));  // potencia media al partir
+      const double nivel = rmsAlPartir * std::sqrt(2.0 / o.agudos);
+      for (int k = 0; k < o.agudos; k++) {
+        const double f = lo * std::pow(hi / lo, (k + azar()) / o.agudos);
+        p.golpe.push_back({f / base, caida, nivel, 2 * PI * azar()});
+      }
+    }
   }
   std::sort(p.golpe.begin(), p.golpe.end(), [](const Tono& u, const Tono& v) { return u.razon < v.razon; });
   inf.golpe80 = 10 * std::log10(energia(r.data(), n80) / e80);

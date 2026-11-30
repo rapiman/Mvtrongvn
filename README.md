@@ -59,6 +59,14 @@ a 9"). Estos están a un semitono, así que no se sabe si son los dos tambores o
 | `bongo_2` | 367 Hz | medido (Bongo_005) |
 | `bongo_3` | (resuena en 620–710 Hz) | medido (Bongo_003); calza poco |
 
+## El kultrun
+
+`kultrun` es el kultrun de JP en la afinación buscada (135 → 127 Hz), medido con
+`medir --sin-ruido --agudos 20 --max 12000`. Cuero de 40 cm, 17 cm de alto. Sus otras dos
+afinaciones (aflojado y muy estirado) están anotadas en `DISENO.md`. El kultrun de adentro del
+núcleo (`--parche kultrun`, 117,7 Hz) es otro; `kultrun_medido` es ese mismo medido con `medir`.
+Ojo: `--parche kultrun` toma el de adentro; para este, `--parche parches/kultrun.parche`.
+
 ## Medir un instrumento nuevo
 
     ./bin/medir golpe.wav                       # deja golpe.parche al lado
