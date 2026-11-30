@@ -228,6 +228,7 @@ struct Opciones {
   double seg = 2.0;        // cuánto de la grabación se mira
   double minHz = 30, maxHz = 6000;
   bool ruido = true;       // medir el roce
+  bool golpeRapido = false; // los tonos del golpe se apagan más rápido que el cuerpo
   double corte = 99, retumbo = 0;
 };
 
@@ -421,12 +422,13 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
   std::vector<std::vector<double>> env(8, std::vector<double>(ng));
   for (int j = 0; j < 8; j++)
     for (size_t i = 0; i < ng; i++) env[j][i] = std::exp(-(i / fm) * cg[j] / 8.685889638);
-  // (un tono del golpe tiene que apagarse al menos 1,5 veces más rápido que el cuerpo: si no, queda
-  // sonando pegado a los tonos del cuerpo, se baten y se oye como un zumbido o un ruido, como en el
-  // quinto de la 0.3.3)
+  // (con --golpe-rapido, un tono del golpe tiene que apagarse al menos 1,5 veces más rápido que el
+  // cuerpo: si no, puede quedar sonando pegado a los tonos del cuerpo, batirse y oírse como un
+  // zumbido o un ruido, como en el quinto. No va siempre: en el kultrun y las tumbas les quitaba el
+  // golpe, y el kultrun pasaba a sonar como una caja)
   std::vector<double> ordenadas(caidas);
   std::sort(ordenadas.begin(), ordenadas.end());
-  const double minGolpe = 1.5 * ordenadas[ordenadas.size() / 2];
+  const double minGolpe = o.golpeRapido ? 1.5 * ordenadas[ordenadas.size() / 2] : 0;
   const size_t N2 = 1u << 16;
   const double df2 = fm / N2;
   double eAntes = energia(r.data(), n80);

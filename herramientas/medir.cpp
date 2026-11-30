@@ -1,7 +1,7 @@
 // Mide un golpe grabado y deja su parche en un archivo de texto, listo para `tocar`.
 //
 //   medir golpe.wav [salida.parche] [--nombre "Cencerro"] [--tonos 12] [--golpe 40]
-//         [--seg 2] [--min 30] [--max 6000] [--sin-ruido] [--corte 1.7] [--retumbo 9]
+//         [--seg 2] [--min 30] [--max 6000] [--sin-ruido] [--golpe-rapido] [--corte 1.7] [--retumbo 9]
 //
 // Qué grabar: un golpe suelto que se apague entero antes de cortar, sin efectos ni compresión,
 // sin que sature. Se mide desde el golpe hasta `--seg` segundos.
@@ -17,7 +17,7 @@ int main(int argc, char** argv) {
   if (argc < 2) {
     std::fprintf(stderr,
                  "uso: medir golpe.wav [salida.parche] [--nombre N] [--tonos 12] [--golpe 40] [--seg 2] [--min 30] [--max 6000]\n"
-                 "             [--sin-ruido] [--corte 1.7] [--retumbo 9]\n");
+                 "             [--sin-ruido] [--golpe-rapido] [--corte 1.7] [--retumbo 9]\n");
     return 2;
   }
   const std::string entrada = argv[1];
@@ -33,6 +33,7 @@ int main(int argc, char** argv) {
     else if (s == "--min") o.minHz = valor();
     else if (s == "--max") o.maxHz = valor();
     else if (s == "--sin-ruido") o.ruido = false;
+    else if (s == "--golpe-rapido") o.golpeRapido = true;
     else if (s == "--corte") o.corte = valor();
     else if (s == "--retumbo") o.retumbo = valor();
     else if (!s.empty() && s[0] != '-' && salida.empty()) salida = s;

@@ -1,4 +1,4 @@
-# Mütrongün — parche: medido con `medir` de quinto.wav, con --min 80 para dejar fuera un zumbido de 60 Hz de la grabación, y sin roce (el que salía era tono mal explicado, no golpe)
+# Mütrongün — parche: medido con `medir` de quinto.wav, con --min 80 para dejar fuera un zumbido de 60 Hz de la grabación, sin roce (el que salía era tono mal explicado, no golpe) y con --golpe-rapido
 nombre Quinto
 base 255.0581
 raiz 60.00

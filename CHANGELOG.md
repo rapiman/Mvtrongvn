@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.3.5 — 2026-11-30
+- **El golpe rápido queda como opción, `--golpe-rapido`**, y no para todos. Con la 0.3.4, JP: «el kultrun pasó a sonar como una caja, y las tumbas no tienen golpe». Vuelven a la 0.3.3 el kultrun medido, la tumba, la tumba larga 1 y la supertumba. Siguen con golpe rápido el quinto (y requinto y ricardo, que salen de él) y la conga 3-2.
+
 ## 0.3.4 — 2026-11-30
 - **Los tonos del golpe se apagan más rápido que el cuerpo** (al menos 1,5 veces la caída del medio del cuerpo). Quedaba un ruido en el golpe del quinto (JP: «sigue habiendo ruido en el golpe»): eran tonos del golpe pegados a la nota y más lentos que el cuerpo, que se batían entre ellos. JP: «eso era, aplícalo a todo». Se midieron de nuevo todos los parches de `parches/` y se calcularon otra vez supertumba, requinto y ricardo. El kultrun de adentro no cambia (no salió de `medir`).
 
