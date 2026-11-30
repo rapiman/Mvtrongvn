@@ -6,7 +6,7 @@ verdad. No lleva audio grabado. El primero es el kultrun.
 El nombre viene de *mütrongün*, «dar golpes a algo con un palo o un arma gruesa». El repositorio se
 llama `Mvtrongvn`; en todo lo demás, **Mütrongün**.
 
-Estado: **0.3.0, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
+Estado: **0.3.1, núcleo en C++ y una herramienta de consola**. Todavía no hay plugin.
 
 ## Qué hay
 
@@ -15,7 +15,7 @@ Estado: **0.3.0, núcleo en C++ y una herramienta de consola**. Todavía no hay 
 - `nucleo/parches.hpp` — los parches de adentro: el kultrun (medido) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
 - `herramientas/tocar.cpp` — toca golpes y los deja en un `.wav`.
 - `herramientas/medir.cpp` — mide un golpe grabado y deja su parche en un archivo `.parche`.
-- `parches/` — parches medidos con `medir`: sesto, quinto, conga larga y el kultrun.
+- `parches/` — parches medidos con `medir`: tumba, sesto, quinto, conga larga y el kultrun.
 - `pruebas/prueba.cpp` — las pruebas del núcleo.
 - `DISENO.md` — por qué es así, qué se midió y qué falta.
 
@@ -34,9 +34,9 @@ suena en la 46); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; 
 
 ## Medir un instrumento nuevo
 
-    ./bin/medir cencerro.wav                    # deja cencerro.parche al lado
-    ./bin/medir cencerro.wav --nombre "Cencerro" --min 80
-    ./bin/tocar prueba.wav --parche cencerro.parche
+    ./bin/medir golpe.wav                       # deja golpe.parche al lado
+    ./bin/medir golpe.wav --nombre "Golpe" --min 80
+    ./bin/tocar prueba.wav --parche golpe.parche
 
 `medir` no necesita nada más: lee el `.wav`, busca los tonos, mide cuánto cae cada uno, la caída de
 altura, el golpe y el roce, y al final toca el parche con el mismo núcleo y dice cuánto se parece a

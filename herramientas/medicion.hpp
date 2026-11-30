@@ -476,8 +476,27 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
   std::sort(p.golpe.begin(), p.golpe.end(), [](const Tono& u, const Tono& v) { return u.razon < v.razon; });
   inf.golpe80 = 10 * std::log10(energia(r.data(), n80) / e80);
 
-  // 8. el roce: lo que todavía sobra, como ruido
+  // 8. el roce: lo que todavía sobra, como ruido. Se mira solo por encima del cuerpo (desde 2,5
+  // veces la nota base): abajo lo que sobra es más bien lo que los tonos no alcanzan a explicar, y
+  // eso arrastraba la banda hacia los graves y hacía que el roce se apagara muy luego (en la tumba
+  // faltaba el golpe, que es justamente lo de arriba)
   if (o.ruido) {
+    const double fc = std::max(o.minHz, 2.5 * base);
+    {
+      const double w = 2 * PI * fc / fm, al = std::sin(w) / (2 * 0.7071), a0 = 1 + al;
+      const double b0 = (1 + std::cos(w)) / 2 / a0, b1 = -(1 + std::cos(w)) / a0, a1 = -2 * std::cos(w) / a0, a2 = (1 - al) / a0;
+      for (int vez = 0; vez < 2; vez++) {
+        double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        for (size_t i = 0; i < ng; i++) {
+          const double y = b0 * r[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+          x2 = x1;
+          x1 = r[i];
+          y2 = y1;
+          y1 = y;
+          r[i] = y;
+        }
+      }
+    }
     const size_t h5 = std::max<size_t>(1, static_cast<size_t>(0.005 * fm));
     std::vector<double> t, db;
     for (size_t d = 0; d + h5 <= ng; d += h5) {
@@ -515,11 +534,11 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
     const double df3 = fm / (1u << 14);
     double tot = 0;
     for (size_t i = 0; i < P.size(); i++)
-      if (i * df3 >= o.minHz && i * df3 < tope) tot += P[i] * P[i];
-    double acc = 0, fb = o.minHz, fa = tope;
+      if (i * df3 >= fc && i * df3 < tope) tot += P[i] * P[i];
+    double acc = 0, fb = fc, fa = tope;
     bool vb = false, va = false;
     for (size_t i = 0; i < P.size(); i++) {
-      if (i * df3 < o.minHz || i * df3 >= tope) continue;
+      if (i * df3 < fc || i * df3 >= tope) continue;
       acc += P[i] * P[i];
       if (!vb && acc >= 0.1 * tot) {
         fb = i * df3;
@@ -541,7 +560,22 @@ inline bool medir(const Audio& entrada, const Opciones& o, Parche& p, Informe& i
       const double v = pb(az());
       if (i > nu / 10) eu += v * v;
     }
-    const double rmsUnidad = std::sqrt(eu / (nu - nu / 10)), rmsMedido = std::sqrt(std::pow(10.0, db[m] / 10));
+    // (el nivel al partir sale de la recta de la caída y no del tramo más fuerte, que suele traer
+    // un chasquido suelto y dejaba el roce unos 6 dB arriba)
+    double alPartir = db[m];
+    if (f > m + 1) {
+      double st = 0, sd = 0, stt = 0, std_ = 0;
+      const double cnt = static_cast<double>(f - m + 1);
+      for (size_t j = m; j <= f; j++) {
+        st += t[j];
+        sd += db[j];
+        stt += t[j] * t[j];
+        std_ += t[j] * db[j];
+      }
+      const double pend = (cnt * std_ - st * sd) / (cnt * stt - st * st), corte0 = (sd - pend * st) / cnt;
+      if (std::isfinite(pend) && std::isfinite(corte0)) alPartir = std::min(db[m], corte0);
+    }
+    const double rmsUnidad = std::sqrt(eu / (nu - nu / 10)), rmsMedido = std::sqrt(std::pow(10.0, alPartir / 10));
     p.ruido = {hay && rmsUnidad > 0 ? rmsMedido / rmsUnidad : 0, caida, fb, fa};
   }
 

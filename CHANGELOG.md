@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.1 — 2026-11-30
+- **Al roce de `medir` le faltaba el golpe** (JP, de la tumba: «le falta golpe»). Se medía con todo lo que sobraba, y abajo eso son más bien tonos mal explicados: la banda quedaba en los graves y el roce se apagaba muy luego. Ahora se mide solo desde 2,5 veces la nota base hacia arriba, y su nivel sale de la recta de la caída y no del tramo más fuerte. En la tumba, lo de 500 Hz hacia arriba pasa de apagarse en 20 ms a seguir a la grabación.
+- **El filtro del roce pasa dos veces** por la etapa de dos polos: con una sola, los agudos se colaban (en la conga larga, 20 dB sobre la grabación). El chasquido del 909 sube de 0,30 a 0,38 para sonar igual de fuerte.
+- Los parches de `parches/` se midieron de nuevo, y entra la **tumba** (la conga más grande, 187 Hz).
+- Se probaron cencerros y timbaletas: no calzan (los cencerros se sacaron; las timbaletas, en estudio). Ver `DISENO.md`.
+
 ## 0.3.0 — 2026-11-29
 - **`medir`**: mide un golpe grabado y deja su parche en un `.parche` (JP: «¿se puede armar una herramienta así, para no depender de IA?»). Hace lo mismo que se hizo a mano con el kultrun y comprueba el resultado tocándolo con el mismo núcleo. Con la grabación del kultrun da −24,8 dB en los primeros 80 ms (a mano: −25,4).
 - **Parches en archivo**: `tocar --parche archivo.parche`. Se leen y escriben con `leerParche` y `escribirParche`.

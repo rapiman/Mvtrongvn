@@ -28,9 +28,11 @@ struct Azar {
   }
 };
 
-// Un filtro pasa banda (de dos polos, ganancia 1 en el centro), entre `bajo` y `alto` Hz.
+// Un filtro pasa banda (ganancia 1 en el centro), entre `bajo` y `alto` Hz. Pasa dos veces por
+// la misma etapa de dos polos: con una sola, lo de fuera de la banda se colaba (en la conga larga,
+// el roce de 560 a 1700 Hz dejaba los agudos 20 dB más fuertes que en la grabación).
 struct PasaBanda {
-  double b0 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;
+  double b0 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0, w1 = 0, w2 = 0;
   void poner(double bajo, double alto, double fm) {
     if (alto > 0.45 * fm) alto = 0.45 * fm;
     if (bajo < 10) bajo = 10;
@@ -41,13 +43,16 @@ struct PasaBanda {
     b2 = -al / a0;
     a1 = -2 * std::cos(w) / a0;
     a2 = (1 - al) / a0;
-    z1 = z2 = 0;
+    z1 = z2 = w1 = w2 = 0;
   }
   double operator()(double x) {
     const double y = b0 * x + z1;
     z1 = -a1 * y + z2;
     z2 = b2 * x - a2 * y;
-    return y;
+    const double u = b0 * y + w1;
+    w1 = -a1 * u + w2;
+    w2 = b2 * y - a2 * u;
+    return u;
   }
 };
 

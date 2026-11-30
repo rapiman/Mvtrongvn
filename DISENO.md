@@ -85,7 +85,7 @@ tabla que suena bien, no una descripción limpia del tambor.
   anterior. Ahora el parche sigue sonando y el golpe se suma encima; si se juntan más de ocho
   voces, se apaga la más vieja en 30 ms.
 
-- **El roce** (0.3.0): un ruido corto, filtrado con un pasa banda de dos polos entre `bajo` y
+- **El roce** (0.3.0; filtro de cuatro polos desde 0.3.1): un ruido corto, filtrado con un pasa banda entre `bajo` y
   `alto` Hz, que parte con `nivel` y cae `caida` dB/s. Escala con la fuerza como los tonos del golpe
   y, como todo, se achica o agranda con la nota.
 - **Saturar** (0.3.0): `tanh(empuje·s)/tanh(empuje)` por voz, con el empuje en dB; el volumen va
@@ -109,9 +109,17 @@ hace los mismos pasos que se hicieron a mano con el kultrun:
 6. Nivel y fase de cada tono: mínimos cuadrados sobre los primeros 500 ms, con esa caída.
 7. Golpe: sobre lo que sobra en los primeros 250 ms, se busca el pico (primeros 50 ms), se prueba
    ±6 Hz y ocho caídas (60 a 3000 dB/s), se resta y se repite, hasta 40 o hasta que deje de ayudar.
-8. Roce: lo que todavía sobra. El piso parejo (de 100 a 250 ms) son tonos mal explicados; el roce
-   es solo lo que pasa por encima al principio. Su banda va del 10 % al 90 % de su energía; su
-   nivel, el que da esa energía con el ruido y el filtro del núcleo.
+8. Roce: lo que todavía sobra, mirado solo desde 2,5 veces la nota base hacia arriba (abajo sobran
+   tonos mal explicados, 0.3.1). El piso parejo (de 100 a 250 ms) también son tonos mal explicados;
+   el roce es solo lo que pasa por encima al principio. Su caída, la recta de lo que va por encima;
+   su banda, del 10 % al 90 % de su energía; su nivel, el que da la recta al partir con el ruido y
+   el filtro del núcleo.
+
+**Lo que no calza (2026-11-30).** Cencerros (tres) y timbaletas de un Roland SPD-20 (tres): la
+forma de onda queda entre −5 y −10 dB, y ni el mejor ajuste posible con 60 tonos (ESPRIT) pasa de
+−16 dB en un cencerro ni de −9 dB en una timbaleta. El cencerro bota la mitad de su energía en los
+primeros 2 a 4 ms y suena con racimos de tonos muy juntos; JP: «son otra cosa», quedan fuera. Las
+timbaletas están en estudio: JP va a pasar otras para ver si es la marca.
 9. Comprueba tocándolo con el núcleo y midiendo el error contra la grabación (sin el roce, porque
    el ruido es al azar y no se puede comparar muestra a muestra).
 
@@ -131,7 +139,7 @@ zumbido de 60 Hz (la red eléctrica) que, sin `--min 80`, se lleva la nota base.
    decide cuáles. Para eso hacen falta más grabaciones: JP tiene un kultrun. Golpes sueltos,
    tres fuerzas, centro y borde, palo y mano, sin efectos; y el diámetro y la profundidad.
 2. **El roce del kultrun de adentro**: el medido con `medir` (`parches/kultrun_medido.parche`) ya lo trae; falta decidir si el de adentro lo lleva.
-3. **Instrumentos nuevos** (cencerro, jam block y parecidos): grabarlos y medirlos con `medir`.
+3. **Instrumentos nuevos**: grabarlos y medirlos con `medir`. Los tambores de parche calzan; los cencerros no (se sacaron). Timbaletas: en estudio, con otras grabaciones.
 4. **Parches calculados desde medidas**: diámetro y tensión dan la nota; de un parche redondo
    ideal se conocen las razones entre sus tonos; cerrado, abierto y doble parche las cambian. Un
    tambor calculado no va a sonar igual a uno medido sin corregirlo con mediciones.
