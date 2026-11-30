@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.3.9 — 2026-11-30
+- **`kultrun` es el kultrun de JP.** El de adentro del núcleo (el de la primera grabación, 117,7 Hz) pasa a llamarse `kultrun_viejo`. `tocar --parche` busca primero un parche de adentro, después uno de `parches/` por su nombre (`--parche tumba`, `--parche bongo_1`) y al final un archivo. Sin `--parche`, toca el kultrun de JP.
+
 ## 0.3.8 — 2026-11-30
 - **Kultrun de 35, 45 y 50 cm**, calculados del kultrun de JP (40 cm) con la misma tensión y la misma forma: 148, 115 y 104 Hz. JP: «el de 35 cm está bien y el de 45 cm también, me gustan»; del de 50: «te creo». El de 30 cm (173 Hz) quedó fuera: «suena ya muy chico y el golpe suena más falso».
 

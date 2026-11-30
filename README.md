@@ -12,7 +12,7 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
 
 - `nucleo/mvtrongvn.hpp` — el tambor: golpear una nota y pedir audio. C++17, un solo encabezado,
   sin dependencias.
-- `nucleo/parches.hpp` — los parches de adentro: el kultrun (medido) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
+- `nucleo/parches.hpp` — los parches de adentro: el kultrun viejo (`kultrun_viejo`, medido de la primera grabación) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
 - `herramientas/tocar.cpp` — toca golpes y los deja en un `.wav`.
 - `herramientas/medir.cpp` — mide un golpe grabado y deja su parche en un archivo `.parche`.
 - `parches/` — las congas, de la más grande a la más chica, los bongos y el kultrun medido (ver abajo).
@@ -24,13 +24,13 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
     make            # arma bin/tocar
     make prueba     # corre las pruebas
 
-    ./bin/tocar kultrun.wav                         # un golpe, como se grabó
-    ./bin/tocar ritmo.wav 46@0 46:0.4@0.5 43@1 --dur 4
+    ./bin/tocar kultrun.wav                         # un golpe del kultrun de JP, en su nota
+    ./bin/tocar ritmo.wav 48@0 48:0.4@0.5 45@1 --dur 4
     ./bin/tocar bombo.wav --parche bombo808
-    ./bin/tocar conga.wav --parche parches/conga_3_2.parche
+    ./bin/tocar conga.wav --parche conga_3_2         # un parche de parches/ por su nombre
 
-Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo`. La nota es MIDI (el kultrun medido
-suena en la 46); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída.
+Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo`. La nota es MIDI (el kultrun de JP
+suena en la 48); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída.
 
 ## Las congas
 
@@ -64,8 +64,8 @@ a 9"). Estos están a un semitono, así que no se sabe si son los dos tambores o
 `kultrun` es el kultrun de JP en la afinación buscada (135 → 127 Hz), medido con
 `medir --sin-ruido --agudos 20 --max 12000`. Cuero de 40 cm, 17 cm de alto. Sus otras dos
 afinaciones (aflojado y muy estirado) están anotadas en `DISENO.md`. El kultrun de adentro del
-núcleo (`--parche kultrun`, 117,7 Hz) es otro; `kultrun_medido` es ese mismo medido con `medir`.
-Ojo: `--parche kultrun` toma el de adentro; para este, `--parche parches/kultrun.parche`.
+núcleo (`--parche kultrun_viejo`, 117,7 Hz) es otro, medido de la primera grabación; `kultrun_medido`
+es ese mismo medido con `medir`. `tocar` sin `--parche`, o con `--parche kultrun`, toca el de JP.
 
 Calculados de ese, con la misma tensión y la misma forma (la nota baja en proporción al diámetro):
 

@@ -46,7 +46,7 @@ struct Parche {
 // o más el ajuste empeora. En este golpe el cuero casi no se estira.
 inline const Parche& kultrun() {
   static const Parche p = {
-    "Kultrun", 117.7, 46.0, 1.70, 0.25, 20.0,
+    "Kultrun viejo", 117.7, 46.0, 1.70, 0.25, 20.0,
     {
       {1.0000, 20, 0.14672, -0.9244},
       {1.1538, 170, 0.68655, -1.6588},
@@ -149,7 +149,7 @@ inline const Parche& bombo909() {
 // Un parche por su nombre corto (para las herramientas). Si no existe, nullptr.
 inline const Parche* parchePorNombre(const char* n) {
   const std::string s = n ? n : "";
-  if (s == "kultrun") return &kultrun();
+  if (s == "kultrun_viejo") return &kultrun();  // (el kultrun a secas es el de JP, en parches/kultrun.parche)
   if (s == "bombo808") return &bombo808();
   if (s == "bombo909") return &bombo909();
   return nullptr;
