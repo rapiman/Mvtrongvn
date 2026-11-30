@@ -1,7 +1,10 @@
 // Toca golpes y los deja en un .wav (mono, 16 bits, 44,1 kHz).
 //
-//   tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...]
-//         [--parche nombre|archivo.parche] [--normalizar] [--dur S]
+//   tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...]
+//         [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]
+//
+// La tensión va de -1 (aflojado) a 1 (muy estirado); 0 es como se midió. --tension la pone para
+// todos los golpes; en un golpe, el sexto campo la cambia solo para ese.
 //
 // Sin golpes: uno solo, en la nota propia del parche. Ejemplos:
 //   tocar kultrun.wav
@@ -24,7 +27,7 @@ struct Golpe {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo ...] [--parche nombre|archivo.parche] [--normalizar] [--dur S]\n");
+    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...] [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]\n");
     return 2;
   }
   const double fm = 44100.0;
@@ -55,6 +58,9 @@ int main(int argc, char** argv) {
     if (!elegido) elegido = &kultrun();
   }
   const Parche& p = *elegido;
+  Ajustes base;
+  for (int i = 2; i + 1 < argc; i++)
+    if (std::string(argv[i]) == "--tension") base.tension = std::atof(argv[i + 1]);
   std::vector<Golpe> golpes;
   bool normalizar = false;
   double dur = 0;
@@ -62,13 +68,13 @@ int main(int argc, char** argv) {
     std::string s = argv[i];
     if (s == "--normalizar") { normalizar = true; continue; }
     if (s == "--dur" && i + 1 < argc) { dur = std::atof(argv[++i]); continue; }
-    if (s == "--parche" && i + 1 < argc) { i++; continue; }
-    Golpe g{0, p.raiz, Ajustes()};
+    if ((s == "--parche" || s == "--tension") && i + 1 < argc) { i++; continue; }
+    Golpe g{0, p.raiz, base};
     const size_t arroba = s.find('@');
     if (arroba != std::string::npos) { g.cuando = std::atof(s.c_str() + arroba + 1); s = s.substr(0, arroba); }
-    double* campos[5] = {&g.nota, &g.a.intensidad, &g.a.largo, &g.a.retumbo, &g.a.caida};
+    double* campos[6] = {&g.nota, &g.a.intensidad, &g.a.largo, &g.a.retumbo, &g.a.caida, &g.a.tension};
     size_t ini = 0;
-    for (int k = 0; k < 5 && ini <= s.size(); k++) {
+    for (int k = 0; k < 6 && ini <= s.size(); k++) {
       const size_t fin = s.find(':', ini);
       const std::string parte = s.substr(ini, fin == std::string::npos ? std::string::npos : fin - ini);
       if (!parte.empty()) *campos[k] = std::atof(parte.c_str());
@@ -77,7 +83,7 @@ int main(int argc, char** argv) {
     }
     golpes.push_back(g);
   }
-  if (golpes.empty()) golpes.push_back(Golpe{0, p.raiz, Ajustes()});
+  if (golpes.empty()) golpes.push_back(Golpe{0, p.raiz, base});
   double ultimo = 0;
   for (const auto& g : golpes) if (g.cuando > ultimo) ultimo = g.cuando;
   if (dur <= 0) dur = ultimo + 2.5;

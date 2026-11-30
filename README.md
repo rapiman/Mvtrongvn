@@ -28,9 +28,12 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
     ./bin/tocar ritmo.wav 48@0 48:0.4@0.5 45@1 --dur 4
     ./bin/tocar bombo.wav --parche bombo808
     ./bin/tocar conga.wav --parche conga_3_2         # un parche de parches/ por su nombre
+    ./bin/tocar flojo.wav --tension -0.5             # el kultrun más flojo
+    ./bin/tocar enfria.wav 48@0 48:1:1:-1:1:-0.3@1.2 48:1:1:-1:1:-0.6@2.4 --dur 5
 
-Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida]]]]@segundo`. La nota es MIDI (el kultrun de JP
-suena en la 48); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída.
+Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida[:tension]]]]]@segundo`. La nota es MIDI (el kultrun de JP
+suena en la 48); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída;
+tensión de -1 (aflojado) a 1 (muy estirado), 0 es como se midió (`--tension` la pone para todos).
 
 ## Las congas
 
@@ -41,9 +44,9 @@ medido más cercano pasado a otro diámetro con la misma tensión.
 |---|---|---|---|---|
 | `supertumba` | supertumba, rebajador, re-tumbadora | hasta 14" | 167 Hz | calculado de la tumba |
 | `tumba` | tumba, salidor, hembra | 12–12,5" | 187 Hz | medido |
-| `tumba_larga_1` | tumba larga 1 | — | 186 Hz | medido de un sonido propio de JP, armado para que pareciera tumba |
-| `conga_3_2` | conga, tres dos, tres golpes, segundo, macho | 11,5–12" | 205 Hz | medido (`--golpe-rapido`) |
-| `quinto` | quinto | ~11" | 255 Hz | medido (`--min 80 --sin-ruido --golpe-rapido`) |
+| `tumba_larga_1` | tumba larga 1 | — | 186 Hz | medido de un sonido propio de JP, armado para que pareciera tumba (`--sin-ruido --agudos 20`) |
+| `conga_3_2` | conga, tres dos, tres golpes, segundo, macho | 11,5–12" | 205 Hz | medido (`--golpe-rapido --sin-ruido --agudos 20`) |
+| `quinto` | quinto | ~11" | 255 Hz | medido (`--min 80 --golpe-rapido --sin-ruido --agudos 20`) |
 | `requinto` | requinto, super quinto | menos de 10" | 288 Hz | calculado del quinto |
 | `ricardo` | ricardo (se toca colgado del hombro) | ~9" | 312 Hz | calculado del quinto |
 
@@ -64,7 +67,8 @@ a 9"). Estos están a un semitono, así que no se sabe si son los dos tambores o
 `kultrun` es el kultrun de JP en la afinación buscada (135 → 127 Hz), medido con
 `medir --sin-ruido --agudos 20 --max 12000`. Cuero de 40 cm, 17 cm de alto. Sus otras dos
 afinaciones (aflojado y muy estirado) están anotadas en `DISENO.md`. El kultrun de adentro del
-núcleo (`--parche kultrun_viejo`, 117,7 Hz) es otro, medido de la primera grabación; `kultrun_medido`
+núcleo (`--parche kultrun_viejo`, 117,7 Hz) es otro, medido de la primera grabación: un kultrun
+que tenía JP, de unos 46 cm, algo más tenso que la afinación buscada; `kultrun_medido`
 es ese mismo medido con `medir`. `tocar` sin `--parche`, o con `--parche kultrun`, toca el de JP.
 
 Calculados de ese, con la misma tensión y la misma forma (la nota baja en proporción al diámetro):

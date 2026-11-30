@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.4.0 — 2026-11-30
+- **Tensión** (`Ajustes::tension`, de -1 a 1): el mismo tambor más flojo o más estirado, sin cambiar el tamaño. Sale de las tres afinaciones grabadas del kultrun de JP. Aflojado: la nota baja 12 semitonos, cae más y más lento, pierde los graves, se acorta y suena más a caja. Estirado: sube 2,3 semitonos, casi no cae y aparecen más agudos. En las dos puntas el golpe suena a cuero duro, no a cartón. No pasa de 1. En `tocar`: `--tension T` para todos los golpes, o un sexto campo en cada golpe (`48:1:1:-1:1:-0.3@2`), para irla moviendo (por ejemplo, el cuero que se enfría). JP: «me gustó más; es medio falso el final y el principio, pero va bien».
+- **Congas con `--agudos`**: tumba larga 1, conga 3-2 y quinto, medidos de nuevo con `--sin-ruido --agudos 20 --max 12000`; requinto y ricardo, calculados otra vez del quinto nuevo. La tumba se queda como estaba: con agudos sonaba más ruidosa.
+
 ## 0.3.9 — 2026-11-30
 - **`kultrun` es el kultrun de JP.** El de adentro del núcleo (el de la primera grabación, 117,7 Hz) pasa a llamarse `kultrun_viejo`. `tocar --parche` busca primero un parche de adentro, después uno de `parches/` por su nombre (`--parche tumba`, `--parche bongo_1`) y al final un archivo. Sin `--parche`, toca el kultrun de JP.
 

@@ -138,6 +138,28 @@ tono unas 1,37 veces sobre el primero:
 
 Mientras más flojo, más baja la nota y más lento.
 
+**La tensión (0.4.0).** De esas tres afinaciones sale `Ajustes::tension`, de -1 (aflojado) a 1
+(muy estirado), sin cambiar el tamaño. Las cuentas, tomando la buscada en 127 Hz:
+
+| | Nota | Caída de la nota | Cuánto dura | Lo demás (a oído, JP) |
+|---|---|---|---|---|
+| -1 | 12 semitonos abajo (64 Hz) | ×5 | ×1,4 | los graves no suenan (hasta −14 dB bajo 1,6 veces la nota), los de arriba −4 dB por octava, todo se apaga 2,2 veces más rápido: «más a caja» |
+| 1 | 2,3 semitonos arriba (145 Hz) | ×0,8 | ×0,25 | +3 dB por octava arriba (hasta 12 dB); los bajos quedan |
+
+Entre medio, la nota va en línea recta y las multiplicaciones van en proporción. En las dos
+puntas el golpe suena a cuero duro: sus tonos suben (2 dB más 3 dB por octava, hasta 9 dB), se
+apagan dos veces más rápido y la subida del principio es más corta. Sin eso, el aflojado sonaba
+a «una caja de zapatos»; tenía que ser «de cuero». Las caídas de los tonos no cambian con la
+nota (el tambor es el mismo; no es más chico). No pasa de 1: más estirado «va a sonar como pelota
+de plástico inflada mucho». JP: las puntas quedan «medio falsas», pero va bien.
+
+Comprobado contra las grabaciones: con -1, de 81 a 65 Hz (grabado: de 85 a 64); con 1, de 150 a
+148 Hz (grabado: de 152 a 145).
+
+**El kultrun viejo.** El de la primera grabación (`kultrun_viejo`, 117,7 Hz) era un kultrun que
+tenía JP, de unos 46 cm. Con la tensión del de 40 cm sonaría en unos 112,6 Hz, así que estaba
+algo más tenso (cerca de 0,3 en la escala de la tensión).
+
 Sus tonos fuertes quedan en 1 : 1,53 : 2,01 : 2,51 (129,5, 198,5, 260,8 y 324,8 Hz): el orden casi
 armónico de un timbal cerrado, que viene del aire de la caja; en un cuero abierto, esos tonos
 irían en 1 : 1,34 : 1,66 : 1,98. Como la medición ya trae el efecto de la caja, un kultrun de la
