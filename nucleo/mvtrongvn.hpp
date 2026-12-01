@@ -51,11 +51,12 @@ struct PasaBanda {
   }
 };
 
-// Lo que se puede mover de un golpe. Como se midió: intensidad 1, largo 1, caída 1.
+// Lo que se puede mover de un golpe. Como se midió: intensidad 100/127, largo 1, caída 1.
 struct Ajustes {
   double volumen = 0.7;     // solo el nivel, no cambia el sonido (con 0,7 el kultrun medido llega a 0,87)
-  double intensidad = 1.0;  // 0..1: la fuerza del golpe (PROVISIONAL: falta medir golpes suaves y fuertes).
-                            // Más suave suena más bajo y, además, con menos golpe: más redondo.
+  double intensidad = 100.0 / 127;  // 0..1: la fuerza del golpe, como la velocidad MIDI / 127. 100 (0,787)
+                            // es como se midió el parche (JP: «que 100 sea el perfect»); 127 es lo más
+                            // fuerte. Ver INTENSIDAD, abajo.
   double largo = 1.0;       // 1 = la cola medida; 2 = el doble de larga
   double retumbo = -1;      // dB a los tonos del cuerpo sobre el corte; negativo = los del parche
                             // (el kultrun trae 9: a JP le gustó así)
@@ -72,6 +73,36 @@ struct Ajustes {
 //   muy estirado: 145 Hz (2,3 semitonos arriba), baja menos de 1 semitono en 50 ms; aparecen más
 //     agudos y los bajos siguen estando, y el golpe suena a cuero duro: más seco, más agudo y más
 //     rápido (los tonos del golpe suben y se apagan antes; parte más de golpe).
+// LA INTENSIDAD, medida en el kultrun de JP (2026-11-30, diez golpes de despacio a fuerte, en 136 Hz):
+//   - el cuerpo sube unos 15 dB desde lo más suave hasta el golpe medio y después casi no sube
+//     (unos 3 dB más); lo que sigue subiendo es el golpe de arriba;
+//   - los agudos suben con la fuerza: más o menos 1 dB por cada dB que sube el cuerpo, y siguen
+//     subiendo cuando el cuerpo ya no;
+//   - la caída de la nota: nada en los suaves, 1 semitono en el medio, ~2,4 en los más fuertes;
+//   - la cola se apaga igual (35 dB/s) hasta los fuertes; en los más fuertes, hasta 1,6 veces más rápido.
+// La toma va de 0,1 a 1 (golpes 1 a 10). El parche medido es como el cuarto (0,4), y queda en la
+// velocidad 100; de 100 a 127 caben los golpes del 4 al 10. Todo se cuenta respecto del golpe medido
+// (r = golpe / 0,4).
+struct Fuerza {
+  double r = 1;        // golpe / 0,4 (1 = el medido)
+  double cuerpo = 1;   // nivel del cuerpo
+  double arriba = 1;   // por cuánto se multiplica el golpe de arriba
+  double caida = 1;    // cuánto de la caída de la nota del parche
+  double cola = 1;     // por cuánto se multiplica la caída (dB/s) del cuerpo
+  double redondo = 0;  // 0..1: los suaves tocan el cuero más rato (la subida del principio es más larga)
+  explicit Fuerza(double intensidad) {
+    const double v = 127.0 * (intensidad < 0 ? 0 : (intensidad > 1 ? 1 : intensidad));  // velocidad
+    // de velocidad a golpe de la toma: 0..100 -> 0..0,4 y 100..127 -> 0,4..1
+    const double f = v <= 100 ? 0.4 * v / 100.0 : 0.4 + 0.6 * (v - 100.0) / 27.0;
+    r = f / 0.4;
+    cuerpo = r <= 1 ? std::pow(r, 1.8) : std::min(1.4, 1.0 + 0.4 * (r - 1.0));
+    arriba = r;
+    caida = r < 0.5 ? 0 : (r <= 1 ? (r - 0.5) / 0.5 : 1.0 + 0.53 * (r - 1.0));
+    cola = f > 0.7 ? 1.0 + 2.0 * (f - 0.7) : 1.0;
+    redondo = r < 1 ? 1.0 - r : 0;
+  }
+};
+
 struct Tension {
   double semitonos = 0;  // cuánto se corre la nota
   double caida = 1;      // por cuánto se multiplica la caída de altura
@@ -122,10 +153,11 @@ class Tambor {
     const double kt = std::pow(2.0, te.semitonos / 12.0);
     const double ret = std::pow(10.0, (a.retumbo < 0 ? p_->retumbo : a.retumbo) / 20.0);
     const double largo = a.largo > 0.05 ? a.largo : 0.05;
-    const double fuerza = a.intensidad < 0 ? 0 : (a.intensidad > 1 ? 1 : a.intensidad);
-    // la fuerza baja todo el golpe (0,3 son unos 12 dB menos) y, encima, los tonos del golpe
+    const Fuerza fz(a.intensidad);
+    const double fuerza = fz.r;  // 1 = el golpe medido
+    // la fuerza mueve el nivel del cuerpo y, encima, los tonos del golpe
     // (el volumen se pone a la salida, después de saturar: así no cambia el sonido)
-    const double nivelTodo = std::pow(fuerza, 1.2);
+    const double nivelTodo = fz.cuerpo;
     v.volumen = a.volumen;
     v.empuje = std::pow(10.0, p_->saturar / 20.0);
     v.saturar = p_->saturar > 0.01;
@@ -137,17 +169,18 @@ class Tambor {
       v.azar.s = 2463534242u + static_cast<uint32_t>(voces_.size() * 7919 + nota * 104729);
     }
     // (un golpe suave toca el cuero más rato: excita menos los tonos de arriba y parte menos de golpe)
-    v.subida = SUBIDA + static_cast<int>((1.0 - fuerza) * 110);
+    v.subida = SUBIDA + static_cast<int>(fz.redondo * 110);
     // LA CAÍDA DE ALTURA: el golpe estira el cuero y todo el parche parte más agudo y baja a su
     // nota. Es de todo el tambor a la vez (todos los tonos suben en la misma proporción) y crece
-    // con la fuerza del golpe (PROVISIONAL, como todo lo de la intensidad).
-    v.desvio = p_->caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fuerza;
+    // con la fuerza del golpe (medido: nada en los suaves, ~2,4 veces la del golpe medio en los fuertes).
+    v.desvio = p_->caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
     const double tau = (p_->caidaMs > 0.1 ? p_->caidaMs : 0.1) * te.tiempo * 0.001 * fm_ / k;  // en muestras
     v.baja = std::exp(-static_cast<double>(PASO) / tau);
     auto poner = [&](const Tono& t, double nivelMedido, double caida, bool esGolpe) {
       const double hz = p_->base * t.razon * k * kt;
       const double octavas = std::log2(t.razon > 1 ? t.razon : 1);
-      double nivel = nivelMedido * std::pow(fuerza > 1e-6 ? fuerza : 1e-6, 0.6 * octavas);
+      // más fuerte, más agudos (0,4 por octava; medido: ~1 dB por cada dB de cuerpo)
+      double nivel = nivelMedido * std::pow(fuerza > 1e-6 ? fuerza : 1e-6, 0.4 * octavas);
       // flojo: los graves (bajo 1,6 veces la nota) se pierden hasta 14 dB, los de arriba bajan 4 dB
       // por octava y todo se apaga antes: queda corto, más a caja
       if (te.flojo > 0 && !esGolpe) {
@@ -173,13 +206,13 @@ class Tambor {
       g.y = nivelTodo * nivel * std::sin(t.fase);
       v.giros.push_back(g);
     };
-    for (const auto& t : p_->cuerpo) poner(t, t.nivel * (t.razon >= p_->corte ? ret : 1.0), t.caida / largo, false);
+    for (const auto& t : p_->cuerpo) poner(t, t.nivel * (t.razon >= p_->corte ? ret : 1.0), t.caida * fz.cola / largo, false);
     // EL GOLPE, lejos de la tensión medida, suena a cuero duro (JP: «una caja de zapatos, pero de
     // cuero»), no a cartón: más fuerte arriba (hasta 3 dB por octava, 9 dB como mucho), más corto y
     // con la subida del principio más rápida. Vale para el aflojado y para el estirado.
     const double duro = te.flojo + te.brillo;  // (solo uno de los dos no es cero)
     for (const auto& t : p_->golpe) {
-      double nivel = t.nivel * fuerza, caida = t.caida;
+      double nivel = t.nivel * fz.arriba, caida = t.caida;
       if (duro > 0) {
         const double db = 2.0 * duro + 3.0 * duro * std::log2(t.razon > 1 ? t.razon : 1);
         nivel *= std::pow(10.0, (db > 9 ? 9 : db) / 20.0);

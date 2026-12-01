@@ -209,7 +209,7 @@ inline double calce(const std::vector<double>& a, const std::vector<double>& b, 
   return 10 * std::log10(e / std::max(energia(b.data(), n), 1e-30) + 1e-30);
 }
 
-// Toca un golpe del parche (intensidad 1, sin retumbo agregado, volumen 1) y devuelve n muestras.
+// Toca un golpe del parche (la intensidad de como se midió, sin retumbo agregado, volumen 1) y devuelve n muestras.
 inline std::vector<double> tocarParche(const Parche& p, double fm, size_t n, bool conRuido = true) {
   Parche q = p;
   if (!conRuido) q.ruido.nivel = 0;

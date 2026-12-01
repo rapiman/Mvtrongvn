@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.4.1 — 2026-11-30
+- **La intensidad, medida.** De una toma de JP con diez golpes del kultrun de despacio a fuerte. La intensidad va como la velocidad MIDI: de 0 a 127, **100 es como se midió el parche** (JP: «que 100 sea el perfect») y 127 es lo más fuerte; un golpe sin intensidad suena igual que antes. En `tocar`, el segundo campo de cada golpe es esa velocidad (0–127). Más fuerte: el cuerpo sube hasta el golpe medio y después casi no; los agudos y el golpe siguen subiendo; la nota cae más (nada en los suaves, ~1,8 veces la del parche en los más fuertes); en los más fuertes la cola se apaga más rápido. En `tocar`, los golpes sobre 120 pasan del tope: usar `--normalizar`. JP: «perfect».
+
 ## 0.4.0 — 2026-11-30
 - **Tensión** (`Ajustes::tension`, de -1 a 1): el mismo tambor más flojo o más estirado, sin cambiar el tamaño. Sale de las tres afinaciones grabadas del kultrun de JP. Aflojado: la nota baja 12 semitonos, cae más y más lento, pierde los graves, se acorta y suena más a caja. Estirado: sube 2,3 semitonos, casi no cae y aparecen más agudos. En las dos puntas el golpe suena a cuero duro, no a cartón. No pasa de 1. En `tocar`: `--tension T` para todos los golpes, o un sexto campo en cada golpe (`48:1:1:-1:1:-0.3@2`), para irla moviendo (por ejemplo, el cuero que se enfría). JP: «me gustó más; es medio falso el final y el principio, pero va bien».
 - **Congas con `--agudos`**: tumba larga 1, conga 3-2 y quinto, medidos de nuevo con `--sin-ruido --agudos 20 --max 12000`; requinto y ricardo, calculados otra vez del quinto nuevo. La tumba se queda como estaba: con agudos sonaba más ruidosa.

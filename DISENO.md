@@ -59,12 +59,10 @@ tabla que suena bien, no una descripción limpia del tambor.
   proporción, la rapidez con que se apagan (una octava arriba dura la mitad).
 - **Largo** estira solo las colas del cuerpo. **Retumbo** suma dB a los tonos del cuerpo sobre la
   razón 1,7. **Volumen** es solo nivel.
-- **Intensidad** (0 a 1) es **provisional**: con un solo golpe grabado no se sabe cómo cambia de
-  verdad el sonido con la fuerza. Por ahora un golpe más suave suena más bajo (nivel ×
-  intensidad^1,2: 0,3 son unos 12 dB menos) y más redondo: cada tono baja más cuanto más arriba
-  está (× intensidad^(0,6·log2 de su razón)), los tonos del golpe bajan además × intensidad, y la
-  partida es más lenta (de 0,4 ms a casi 3 ms). La idea de fondo es cierta (un golpe suave toca
-  el cuero más rato y excita menos lo de arriba); los números son a ojo.
+- **Intensidad** (medida en 0.4.1): como la velocidad MIDI, de 0 a 127 (en el núcleo, velocidad /
+  127). **100 es como se midió el parche** (JP: «que 100 sea el perfect»): el golpe perfecto baja
+  1 semitono, como el cuarto golpe de la toma de fuerzas; de 100 a 127 caben los golpes 4 a 10.
+  Ver «La intensidad medida», más abajo.
 - **La caída de altura** (0.2.0). JP: «me interesa más que el 808 tenga esa caída y que el kultrun
   la maneje de la misma manera aunque sea tenue». El golpe estira el cuero: todo el parche parte
   más agudo y baja a su nota. Es de todo el tambor a la vez (todos los tonos suben en la misma
@@ -155,6 +153,27 @@ de plástico inflada mucho». JP: las puntas quedan «medio falsas», pero va bi
 
 Comprobado contra las grabaciones: con -1, de 81 a 65 Hz (grabado: de 85 a 64); con 1, de 150 a
 148 Hz (grabado: de 152 a 145).
+
+**La intensidad medida (0.4.1).** Toma de JP: diez golpes del kultrun de despacio a fuerte, en el
+mismo lugar, en 136 Hz (JP: «no le he podido sacar el tono correcto», pero el tono buscado sigue
+siendo el de antes; de esta toma se toma solo cómo cambia el sonido con la fuerza). Los golpes
+van de 0,1 a 1 (en velocidad: 25, 50, 75, 100, 104, 109, 113, 118, 122 y 127):
+
+| Golpe | 0,1 | 0,2 | 0,3 | 0,4 | 0,5 | 0,6 | 0,7 | 0,8 | 0,9 | 1 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Cuerpo (dB, 100–200 ms) | −47 | −44 | −34 | −32 | −29 | −26 | −29 | −30 | −32 | −28 |
+| Agudos sobre el cuerpo (dB) | −56 | −53 | −47 | −38 | −40 | −33 | −29 | −27 | −24 | −25 |
+| Caída de la nota (semitonos) | 0 | 0 | 0,75 | 1,35 | 1,9 | 2,2 | 2,2 | 2,4 | 2,3 | 2,5 |
+| Cola (dB/s) | 36 | 35 | 35 | 36 | 35 | 35 | 35 | 43 | 52 | 47 |
+
+(De 0,6 para arriba el pico se recorta un poco; los agudos de esos golpes pueden venir algo
+inflados.) En el núcleo (`struct Fuerza`, con r = golpe / 0,4): el cuerpo × r^1,8 hasta el
+golpe medio y después sube como mucho 3 dB; los tonos del golpe × r; los agudos × r^(0,4·octavas);
+la caída de la nota es cero bajo r = 0,5, 1 en el golpe medio y llega a ~1,8 veces en el más
+fuerte; la cola se apaga igual hasta 0,7 y después hasta 1,6 veces más rápido. JP: «perfect».
+
+En una toma anterior, con el cuero apañado (la mano encima): el tono de abajo desaparece, queda el
+segundo (~197 Hz) y todo se apaga en 70 a 90 ms. Queda para un ajuste «apagado» si se quiere.
 
 **El kultrun viejo.** El de la primera grabación (`kultrun_viejo`, 117,7 Hz) era un kultrun que
 tenía JP, de unos 46 cm. Con la tensión del de 40 cm sonaría en unos 112,6 Hz, así que estaba

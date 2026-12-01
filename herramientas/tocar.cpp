@@ -1,15 +1,16 @@
 // Toca golpes y los deja en un .wav (mono, 16 bits, 44,1 kHz).
 //
-//   tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...]
+//   tocar salida.wav [nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...]
 //         [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]
 //
+// La velocidad va de 0 a 127, como en MIDI: 100 es el golpe como se midió, 127 lo más fuerte.
 // La tensión va de -1 (aflojado) a 1 (muy estirado); 0 es como se midió. --tension la pone para
 // todos los golpes; en un golpe, el sexto campo la cambia solo para ese.
 //
 // Sin golpes: uno solo, en la nota propia del parche. Ejemplos:
 //   tocar kultrun.wav
 //   tocar bombo.wav --parche bombo808
-//   tocar ritmo.wav 46@0 46:0.5@0.5 46@1 43@1.25 --dur 4
+//   tocar ritmo.wav 48@0 48:60@0.5 48@1 45:120@1.25 --dur 4
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -27,7 +28,7 @@ struct Golpe {
 
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "uso: tocar salida.wav [nota[:intensidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...] [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]\n");
+    std::fprintf(stderr, "uso: tocar salida.wav [nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...] [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]\n");
     return 2;
   }
   const double fm = 44100.0;
@@ -72,7 +73,8 @@ int main(int argc, char** argv) {
     Golpe g{0, p.raiz, base};
     const size_t arroba = s.find('@');
     if (arroba != std::string::npos) { g.cuando = std::atof(s.c_str() + arroba + 1); s = s.substr(0, arroba); }
-    double* campos[6] = {&g.nota, &g.a.intensidad, &g.a.largo, &g.a.retumbo, &g.a.caida, &g.a.tension};
+    double velocidad = -1;
+    double* campos[6] = {&g.nota, &velocidad, &g.a.largo, &g.a.retumbo, &g.a.caida, &g.a.tension};
     size_t ini = 0;
     for (int k = 0; k < 6 && ini <= s.size(); k++) {
       const size_t fin = s.find(':', ini);
@@ -81,6 +83,7 @@ int main(int argc, char** argv) {
       if (fin == std::string::npos) break;
       ini = fin + 1;
     }
+    if (velocidad >= 0) g.a.intensidad = velocidad / 127.0;
     golpes.push_back(g);
   }
   if (golpes.empty()) golpes.push_back(Golpe{0, p.raiz, base});

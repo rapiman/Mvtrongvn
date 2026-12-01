@@ -95,11 +95,11 @@ int main() {
   ver("... y sin caida es un tono fijo desde el principio (Hz, 0-0,2 s)", hz(bq, 0.0, 0.2), 65.4, 5);
   ver("el bombo no satura (pico)", pico(bo, 0, 3.0) < 1 ? 1 : 0, 1, 0);
 
-  // la intensidad (provisional): más suave es más bajo y con menos golpe
+  // la intensidad (medida en 0.4.1; la velocidad 100 es el golpe medido): más suave es más bajo y con menos golpe
   Ajustes suave = a;
-  suave.intensidad = 0.3;
+  suave.intensidad = 25.0 / 127;  // velocidad 25: como el golpe 0,1 de la toma
   auto sv = tocar(p.raiz, suave, 1.0);
-  ver("un golpe suave (0,3) suena unos 12,5 dB mas bajo en la cola (0,8-1,0 s)", rms(x, 0.8, 1.0) - rms(sv, 0.8, 1.0), 12.55, 0.3);
+  ver("un golpe suave (velocidad 25) suena unos 21,7 dB mas bajo en la cola (0,8-1,0 s)", rms(x, 0.8, 1.0) - rms(sv, 0.8, 1.0), 21.67, 0.3);
   ver("... y lleva menos golpe: los primeros 30 ms bajan mas que la cola (dB de mas)", (rms(x, 0, 0.03) - rms(sv, 0, 0.03)) - (rms(x, 0.8, 1.0) - rms(sv, 0.8, 1.0)) > 0.8 ? 1 : 0, 1, 0);
   Ajustes nada = a;
   nada.intensidad = 0;

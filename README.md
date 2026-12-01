@@ -25,14 +25,14 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
     make prueba     # corre las pruebas
 
     ./bin/tocar kultrun.wav                         # un golpe del kultrun de JP, en su nota
-    ./bin/tocar ritmo.wav 48@0 48:0.4@0.5 45@1 --dur 4
+    ./bin/tocar ritmo.wav 48@0 48:60@0.5 45:120@1 --dur 4
     ./bin/tocar bombo.wav --parche bombo808
     ./bin/tocar conga.wav --parche conga_3_2         # un parche de parches/ por su nombre
     ./bin/tocar flojo.wav --tension -0.5             # el kultrun más flojo
-    ./bin/tocar enfria.wav 48@0 48:1:1:-1:1:-0.3@1.2 48:1:1:-1:1:-0.6@2.4 --dur 5
+    ./bin/tocar enfria.wav 48@0 48:100:1:-1:1:-0.3@1.2 48:100:1:-1:1:-0.6@2.4 --dur 5
 
-Cada golpe es `nota[:intensidad[:largo[:retumbo[:caida[:tension]]]]]@segundo`. La nota es MIDI (el kultrun de JP
-suena en la 48); intensidad de 0 a 1; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída;
+Cada golpe es `nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo`. La nota es MIDI (el kultrun de JP
+suena en la 48); velocidad de 0 a 127 como en MIDI, 100 es el golpe como se midió y 127 lo más fuerte; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída;
 tensión de -1 (aflojado) a 1 (muy estirado), 0 es como se midió (`--tension` la pone para todos).
 
 ## Las congas
