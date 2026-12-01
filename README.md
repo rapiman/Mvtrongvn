@@ -37,6 +37,21 @@ tensión de -1 (aflojado) a 1 (muy estirado), 0 es como se midió (`--tension` l
 kultrun las dos puntas también están medidas (`kultrun_aflojado` y `kultrun_estirado`) y la tensión
 pasa de un parche al otro; en los demás tambores se estima.
 
+## El WAM (Pizarrita)
+
+`wam/` es el mismo tambor en JavaScript, como plugin WAM 2.0 para la caja de ritmos de Pizarrita.
+Las cuentas son las mismas que las del C++ y `wam/prueba.mjs` lo comprueba golpe a golpe: si se
+cambia uno, se cambia el otro.
+
+    bash wam/armar.sh                    # arma dist/mutrongun/ (corre antes la prueba)
+    bash wam/armar.sh /ruta/sitio/wam    # y lo copia al sitio
+
+Usa lo común de los plugins propios de Pizarrita (`rapiman/wam`, en wedwed `/srv/wam`; otra copia
+con `WAM=/ruta`). Dos modos: **batería** (desde la nota 36: bombo 808, bombo 909, kultrun de 50,
+45, 40 y 35 cm, kultrun viejo, supertumba, tumba, tumba larga 1, conga 3-2, quinto, requinto,
+ricardo y los tres bongos, cada uno en su nota) y **cromático** (el tambor elegido; la nota lo
+agranda o lo achica). La velocidad viene del MIDI (100 = el golpe perfecto).
+
 ## Las congas
 
 De la más grande a la más chica. «Medido» es con `medir` desde una grabación; «calculado» es el

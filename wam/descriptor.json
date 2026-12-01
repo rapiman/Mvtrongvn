@@ -1,0 +1,28 @@
+{
+    "identifier": "org.wedwed.pizarrita.mutrongun",
+    "name": "Mütrongün",
+    "vendor": "Pizarrita",
+    "description": "Tambor de parche calculado: kultrun, congas, bongos y bombos medidos de grabaciones, con tensión e intensidad",
+    "version": "0.1.0",
+    "apiVersion": "2.0.0",
+    "thumbnail": "",
+    "keywords": [
+        "instrument",
+        "drum",
+        "percussion"
+    ],
+    "isInstrument": true,
+    "website": "",
+    "hasAudioInput": false,
+    "hasAudioOutput": true,
+    "hasAutomationInput": true,
+    "hasAutomationOutput": false,
+    "hasMidiInput": true,
+    "hasMidiOutput": false,
+    "hasMpeInput": false,
+    "hasMpeOutput": false,
+    "hasOscInput": false,
+    "hasOscOutput": false,
+    "hasSysexInput": false,
+    "hasSysexOutput": false
+}

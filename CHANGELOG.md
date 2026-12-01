@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.5.0 — 2026-12-01
+- **El WAM para Pizarrita** (`wam/`). El tambor pasado a JavaScript (`wam/nucleo.js`, JP: «pasarlo a javascript»), con las mismas cuentas en el mismo orden: `wam/prueba.mjs` toca diez golpes con `bin/tocar` y con el JavaScript y los compara muestra a muestra (la diferencia queda bajo −100 dB: el redondeo a 16 bits). Dos modos con un selector: **batería** (cada nota desde la 36 es un tambor, en su propia nota) y **cromático** (el tambor elegido, que la nota agranda o achica). La velocidad llega por MIDI (100 = el golpe perfecto); perillas de tensión, largo, caída, retumbo y volumen, todas automatizables. Carátula simple, la de los plugins propios de Pizarrita, con los tonos del tambor encima del espectro. Vive acá (JP: todo Mütrongün en Mvtrongvn) y usa lo común de `rapiman/wam`; `bash wam/armar.sh [carpeta-del-sitio]` lo arma a `dist/mutrongun/`.
+- `bin/exportar`: escribe los parches de adentro del núcleo como `.parche`, para el WAM.
+
 ## 0.4.2 — 2026-12-01
 - **La tensión del kultrun, medida.** Del kultrun de JP aflojado (`microfono.wav`, 67 Hz) y muy estirado (`kultrum.wav`, 145 Hz) se midió un golpe de cada uno con `medir --sin-ruido --agudos 20`: `parches/kultrun_aflojado.parche` y `parches/kultrun_estirado.parche`. Con ellos la tensión ya no se estima: -1 es el aflojado medido, 0 el perfecto y 1 el estirado medido; entre medio, el golpe mezcla los dos parches vecinos llevados a la misma nota. JP: los medidos «suenan súper»; la mezcla, «está súper». En el núcleo, `Tambor::ponerTensiones(flojo, estirado)`; `tocar` busca `parches/<nombre>_aflojado.parche` y `_estirado.parche`. Los tambores sin esos parches siguen con la tensión estimada.
 
