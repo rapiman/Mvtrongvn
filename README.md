@@ -33,7 +33,9 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
 
 Cada golpe es `nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo`. La nota es MIDI (el kultrun de JP
 suena en la 48); velocidad de 0 a 127 como en MIDI, 100 es el golpe como se midió y 127 lo más fuerte; largo 1 es la cola medida; retumbo en dB; caída 1 es la del parche, 0 es sin caída;
-tensión de -1 (aflojado) a 1 (muy estirado), 0 es como se midió (`--tension` la pone para todos).
+tensión de -1 (aflojado) a 1 (muy estirado), 0 es como se midió (`--tension` la pone para todos). En el
+kultrun las dos puntas también están medidas (`kultrun_aflojado` y `kultrun_estirado`) y la tensión
+pasa de un parche al otro; en los demás tambores se estima.
 
 ## Las congas
 

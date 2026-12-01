@@ -132,6 +132,14 @@ class Tambor {
 
   void ponerParche(const Parche& p) { p_ = &p; }
 
+  // Las otras dos afinaciones MEDIDAS del mismo tambor (pueden faltar): con ellas, la tensión pasa
+  // de un parche medido a otro (aflojado <- el parche -> muy estirado) en vez de estimar las puntas.
+  // Sin ellas, la tensión se estima (struct Tension). JP, 2026-12-01: los medidos «suenan súper».
+  void ponerTensiones(const Parche* flojo, const Parche* estirado) {
+    flojo_ = flojo;
+    estirado_ = estirado;
+  }
+
   // Un golpe en una nota MIDI (puede llevar decimales). Un golpe nuevo NO corta al anterior
   // (2026-11-29, JP: «suena muy duro el golpe en el ritmo»): el parche sigue sonando y el golpe se
   // suma encima, como en un tambor de verdad. Solo si se juntan demasiados se apaga el más viejo.
@@ -149,8 +157,16 @@ class Tambor {
     Voz v;
     v.nota = nota;
     const double k = std::pow(2.0, (nota - p_->raiz) / 12.0);  // el tambor entero, más chico o más grande
-    const Tension te(a.tension);  // el mismo tambor, más flojo o más estirado: solo la altura, no las caídas
+    // LA TENSIÓN. Con la otra afinación medida (q), el golpe es una mezcla de los dos parches, los dos
+    // llevados a la misma nota (entre medio de las dos, en semitonos): con 0 es solo el parche, con
+    // -1 o 1 solo el medido. Sin ella, se estima (struct Tension).
+    const double tt = a.tension < -1 ? -1 : (a.tension > 1 ? 1 : a.tension);
+    const Parche* q = tt < 0 ? flojo_ : (tt > 0 ? estirado_ : nullptr);
+    const double mq = q ? std::fabs(tt) : 0;  // cuánto del medido
+    const Tension te(q ? 0.0 : tt);  // el mismo tambor, más flojo o más estirado: solo la altura, no las caídas
     const double kt = std::pow(2.0, te.semitonos / 12.0);
+    const double baseT = q ? std::pow(p_->base, 1.0 - mq) * std::pow(q->base, mq) : p_->base;
+    const double pesoP = std::cos(mq * PI / 2), pesoQ = std::sin(mq * PI / 2);  // (misma potencia)
     const double ret = std::pow(10.0, (a.retumbo < 0 ? p_->retumbo : a.retumbo) / 20.0);
     const double largo = a.largo > 0.05 ? a.largo : 0.05;
     const Fuerza fz(a.intensidad);
@@ -163,7 +179,7 @@ class Tambor {
     v.saturar = p_->saturar > 0.01;
     // EL ROCE: un ruido corto filtrado; también crece con la fuerza y se achica con el tambor
     if (p_->ruido.nivel > 0 && fuerza > 0) {
-      v.ruido = p_->ruido.nivel * nivelTodo * fuerza;
+      v.ruido = p_->ruido.nivel * nivelTodo * fuerza * pesoP;
       v.ruidoBaja = std::exp(-(p_->ruido.caida * k) / (8.685889638 * fm_));
       v.filtro.poner(p_->ruido.bajo * k, p_->ruido.alto * k, fm_);
       v.azar.s = 2463534242u + static_cast<uint32_t>(voces_.size() * 7919 + nota * 104729);
@@ -173,11 +189,13 @@ class Tambor {
     // LA CAÍDA DE ALTURA: el golpe estira el cuero y todo el parche parte más agudo y baja a su
     // nota. Es de todo el tambor a la vez (todos los tonos suben en la misma proporción) y crece
     // con la fuerza del golpe (medido: nada en los suaves, ~2,4 veces la del golpe medio en los fuertes).
-    v.desvio = p_->caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
-    const double tau = (p_->caidaMs > 0.1 ? p_->caidaMs : 0.1) * te.tiempo * 0.001 * fm_ / k;  // en muestras
+    const double caidaSt = q ? (1 - mq) * p_->caidaSt + mq * q->caidaSt : p_->caidaSt;
+    const double caidaMs = q ? (1 - mq) * p_->caidaMs + mq * q->caidaMs : p_->caidaMs;
+    v.desvio = caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
+    const double tau = (caidaMs > 0.1 ? caidaMs : 0.1) * te.tiempo * 0.001 * fm_ / k;  // en muestras
     v.baja = std::exp(-static_cast<double>(PASO) / tau);
     auto poner = [&](const Tono& t, double nivelMedido, double caida, bool esGolpe) {
-      const double hz = p_->base * t.razon * k * kt;
+      const double hz = baseT * t.razon * k * kt;
       const double octavas = std::log2(t.razon > 1 ? t.razon : 1);
       // más fuerte, más agudos (0,4 por octava; medido: ~1 dB por cada dB de cuerpo)
       double nivel = nivelMedido * std::pow(fuerza > 1e-6 ? fuerza : 1e-6, 0.4 * octavas);
@@ -206,13 +224,18 @@ class Tambor {
       g.y = nivelTodo * nivel * std::sin(t.fase);
       v.giros.push_back(g);
     };
-    for (const auto& t : p_->cuerpo) poner(t, t.nivel * (t.razon >= p_->corte ? ret : 1.0), t.caida * fz.cola / largo, false);
+    for (const auto& t : p_->cuerpo) poner(t, pesoP * t.nivel * (t.razon >= p_->corte ? ret : 1.0), t.caida * fz.cola / largo, false);
+    if (q && pesoQ > 1e-6) {
+      const double retQ = std::pow(10.0, (a.retumbo < 0 ? q->retumbo : a.retumbo) / 20.0);
+      for (const auto& t : q->cuerpo) poner(t, pesoQ * t.nivel * (t.razon >= q->corte ? retQ : 1.0), t.caida * fz.cola / largo, false);
+      for (const auto& t : q->golpe) poner(t, pesoQ * t.nivel * fz.arriba, t.caida, true);
+    }
     // EL GOLPE, lejos de la tensión medida, suena a cuero duro (JP: «una caja de zapatos, pero de
     // cuero»), no a cartón: más fuerte arriba (hasta 3 dB por octava, 9 dB como mucho), más corto y
     // con la subida del principio más rápida. Vale para el aflojado y para el estirado.
     const double duro = te.flojo + te.brillo;  // (solo uno de los dos no es cero)
     for (const auto& t : p_->golpe) {
-      double nivel = t.nivel * fz.arriba, caida = t.caida;
+      double nivel = pesoP * t.nivel * fz.arriba, caida = t.caida;
       if (duro > 0) {
         const double db = 2.0 * duro + 3.0 * duro * std::log2(t.razon > 1 ? t.razon : 1);
         nivel *= std::pow(10.0, (db > 9 ? 9 : db) / 20.0);
@@ -302,6 +325,8 @@ class Tambor {
   static constexpr double FIN_DESVIO = 0.002;    // semitonos: bajo esto la caída terminó
   double fm_;
   const Parche* p_;
+  const Parche* flojo_ = nullptr;
+  const Parche* estirado_ = nullptr;
   std::vector<Voz> voces_;
 };
 

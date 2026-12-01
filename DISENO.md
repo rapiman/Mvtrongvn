@@ -175,6 +175,15 @@ fuerte; la cola se apaga igual hasta 0,7 y después hasta 1,6 veces más rápido
 En una toma anterior, con el cuero apañado (la mano encima): el tono de abajo desaparece, queda el
 segundo (~197 Hz) y todo se apaga en 70 a 90 ms. Queda para un ajuste «apagado» si se quiere.
 
+**La tensión medida (0.4.2).** De `microfono.wav` (aflojado) y `kultrum.wav` (muy estirado) se
+midió un golpe de cada uno con `medir --sin-ruido --agudos 20 --max 12000`: 67 Hz con 4 semitonos de
+caída, y 144,8 Hz con 1 semitono. En los números calzan mal (−3 y −8,5 dB, contra −24 del perfecto:
+esas tomas tienen golpes seguidos y en distintos lugares), pero a oído «suenan súper», mejor que las
+puntas estimadas. Con los dos, la tensión t mezcla el parche con el medido de ese lado: los dos
+llevados a la misma nota (base^(1−|t|) · base_medido^|t|), con pesos cos(|t|·π/2) y sin(|t|·π/2)
+(misma potencia), y la caída de la nota en proporción. Con -1 o 1 suena solo el medido. JP: «está
+súper». Lo estimado de arriba queda para los tambores que no tienen sus puntas medidas.
+
 **El kultrun viejo.** El de la primera grabación (`kultrun_viejo`, 117,7 Hz) era un kultrun que
 tenía JP, de unos 46 cm. Con la tensión del de 40 cm sonaría en unos 112,6 Hz, así que estaba
 algo más tenso (cerca de 0,3 en la escala de la tensión).

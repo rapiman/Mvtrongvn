@@ -5,7 +5,9 @@
 //
 // La velocidad va de 0 a 127, como en MIDI: 100 es el golpe como se midió, 127 lo más fuerte.
 // La tensión va de -1 (aflojado) a 1 (muy estirado); 0 es como se midió. --tension la pone para
-// todos los golpes; en un golpe, el sexto campo la cambia solo para ese.
+// todos los golpes; en un golpe, el sexto campo la cambia solo para ese. Si están
+// parches/<nombre>_aflojado.parche y parches/<nombre>_estirado.parche, la tensión pasa de un parche
+// medido a otro; si no, se estima.
 //
 // Sin golpes: uno solo, en la nota propia del parche. Ejemplos:
 //   tocar kultrun.wav
@@ -45,9 +47,11 @@ int main(int argc, char** argv) {
   };
   const Parche* elegido = nullptr;
   bool dijoParche = false;
+  std::string nombre = "kultrun";
   for (int i = 2; i + 1 < argc; i++)
     if (std::string(argv[i]) == "--parche") {
       dijoParche = true;
+      nombre = argv[i + 1];
       elegido = buscar(argv[i + 1]);
       if (!elegido) {
         std::fprintf(stderr, "«%s» no es un parche de adentro (kultrun_viejo, bombo808, bombo909), ni uno de parches/, ni un archivo que se pueda leer: %s\n", argv[i + 1], error.c_str());
@@ -93,6 +97,12 @@ int main(int argc, char** argv) {
   const int total = static_cast<int>(dur * fm);
   std::vector<float> x(total, 0.0f);
   Tambor t(fm, p);
+  // sus otras afinaciones medidas, si están: parches/<nombre>_aflojado.parche y _estirado.parche
+  Parche flojo, estirado;
+  std::string e2;
+  const bool hayFlojo = leerParche("parches/" + nombre + "_aflojado.parche", flojo, e2);
+  const bool hayEstirado = leerParche("parches/" + nombre + "_estirado.parche", estirado, e2);
+  t.ponerTensiones(hayFlojo ? &flojo : nullptr, hayEstirado ? &estirado : nullptr);
   const int BLOQUE = 128;
   for (int i = 0; i < total; i += BLOQUE) {
     for (const auto& g : golpes) {

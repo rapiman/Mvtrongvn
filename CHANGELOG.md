@@ -1,5 +1,8 @@
 # Cambios
 
+## 0.4.2 — 2026-12-01
+- **La tensión del kultrun, medida.** Del kultrun de JP aflojado (`microfono.wav`, 67 Hz) y muy estirado (`kultrum.wav`, 145 Hz) se midió un golpe de cada uno con `medir --sin-ruido --agudos 20`: `parches/kultrun_aflojado.parche` y `parches/kultrun_estirado.parche`. Con ellos la tensión ya no se estima: -1 es el aflojado medido, 0 el perfecto y 1 el estirado medido; entre medio, el golpe mezcla los dos parches vecinos llevados a la misma nota. JP: los medidos «suenan súper»; la mezcla, «está súper». En el núcleo, `Tambor::ponerTensiones(flojo, estirado)`; `tocar` busca `parches/<nombre>_aflojado.parche` y `_estirado.parche`. Los tambores sin esos parches siguen con la tensión estimada.
+
 ## 0.4.1 — 2026-11-30
 - **La intensidad, medida.** De una toma de JP con diez golpes del kultrun de despacio a fuerte. La intensidad va como la velocidad MIDI: de 0 a 127, **100 es como se midió el parche** (JP: «que 100 sea el perfect») y 127 es lo más fuerte; un golpe sin intensidad suena igual que antes. En `tocar`, el segundo campo de cada golpe es esa velocidad (0–127). Más fuerte: el cuerpo sube hasta el golpe medio y después casi no; los agudos y el golpe siguen subiendo; la nota cae más (nada en los suaves, ~1,8 veces la del parche en los más fuertes); en los más fuertes la cola se apaga más rápido. En `tocar`, los golpes sobre 120 pasan del tope: usar `--normalizar`. JP: «perfect».
 
