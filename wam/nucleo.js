@@ -19,10 +19,27 @@ export function nucleoMutrongun(datos) {
     { id: 'parche', nombre: 'Tambor', tipo: 'choice', opciones: CROMATICO.map((n) => PARCHES[n].nombre), min: 0, max: CROMATICO.length - 1, defecto: Math.max(0, CROMATICO.indexOf('kultrun')) },
     { id: 'tension', nombre: 'Tensión', min: -1, max: 1, defecto: 0, paso: 0.01, dec: 2 },
     { id: 'largo', nombre: 'Largo', min: 0.25, max: 4, defecto: 1, paso: 0.01, dec: 2, log: true },
-    { id: 'caida', nombre: 'Caída', min: 0, max: 2, defecto: 1, paso: 0.01, dec: 2 },
+    { id: 'caida', nombre: 'Caída de altura', min: 0, max: 2, defecto: 1, paso: 0.01, dec: 2 },
     { id: 'retumbo', nombre: 'Retumbo', min: -12, max: 12, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB' },
     { id: 'volumen', nombre: 'Volumen', min: -24, max: 6, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB' },
+    // LOS FINOS (0.6.0), uno por campo de `Ajustes`; la carátula los reparte en carpetas
+    { id: 'tamano', nombre: 'Tamaño', min: 0.5, max: 2, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'tamano' },
+    { id: 'caidaTiempo', nombre: 'Duración de la caída', min: 0.25, max: 4, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'tamano' },
+    { id: 'golpeDb', nombre: 'Nivel del golpe', min: -18, max: 12, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB', carpeta: 'golpe' },
+    { id: 'golpeCaida', nombre: 'Caída del golpe', min: 0.25, max: 4, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'golpe' },
+    { id: 'subida', nombre: 'Subida', min: 0.25, max: 8, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'golpe' },
+    { id: 'corte', nombre: 'Corte del retumbo', min: 0, max: 4, defecto: 0, paso: 0.01, dec: 2, carpeta: 'cuerpo' },
+    { id: 'brillo', nombre: 'Brillo', min: -6, max: 6, defecto: 0, paso: 0.1, dec: 1, unidad: 'dB/oct', carpeta: 'cuerpo' },
+    { id: 'inclinacion', nombre: 'Inclinación', min: -1, max: 2, defecto: 0, paso: 0.01, dec: 2, carpeta: 'cuerpo' },
+    { id: 'sensibilidad', nombre: 'Sensibilidad', min: 0, max: 2, defecto: 1, paso: 0.01, dec: 2, carpeta: 'fuerza' },
+    { id: 'saturar', nombre: 'Saturar', min: 0, max: 24, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB', carpeta: 'fuerza' },
+    { id: 'roceDb', nombre: 'Nivel del roce', min: -24, max: 12, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB', carpeta: 'roce' },
+    { id: 'roceCaida', nombre: 'Caída del roce', min: 0.25, max: 4, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'roce' },
+    { id: 'roceBanda', nombre: 'Banda del roce', min: 0.5, max: 2, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'roce' },
   ];
+
+  // LOS FINOS, con los valores de partida de `Ajustes` (con estos suena igual que sin ellos)
+  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1 };
 
   const SUBIDA = 18; // muestras
   const AHOGO = 1323; // muestras: 30 ms
@@ -67,8 +84,12 @@ export function nucleoMutrongun(datos) {
   }
 
   // INTENSIDAD (como `Fuerza`): de la velocidad (0..1 = velocidad MIDI / 127) a lo que cambia
-  function fuerzaDe(intensidad) {
-    const v = 127.0 * (intensidad < 0 ? 0 : intensidad > 1 ? 1 : intensidad);
+  function fuerzaDe(intensidad, sensibilidad = 1.0) {
+    let v = 127.0 * (intensidad < 0 ? 0 : intensidad > 1 ? 1 : intensidad);
+    if (sensibilidad !== 1.0) {
+      v = 100.0 + (v - 100.0) * (sensibilidad > 0 ? sensibilidad : 0);
+      v = v < 0 ? 0 : v > 127 ? 127 : v;
+    }
     const f = v <= 100 ? (0.4 * v) / 100.0 : 0.4 + (0.6 * (v - 100.0)) / 27.0;
     const r = f / 0.4;
     return {
@@ -93,10 +114,19 @@ export function nucleoMutrongun(datos) {
 
   function crear(fm) {
     const voces = [];
+    // LOS TONOS PROPIOS de esta instancia (el editor de tonos): nombre → { cuerpo, golpe }. El
+    // parche que suena es el medido con esos tonos cambiados; sus afinaciones medidas quedan igual.
+    let propios = {};
+    const parcheDe = (nombre) => {
+      const P = PARCHES[nombre];
+      const x = propios[nombre];
+      return P && x ? { ...P, cuerpo: x.cuerpo || P.cuerpo, golpe: x.golpe || P.golpe } : P;
+    };
 
     // Un golpe del parche `P` (con sus afinaciones medidas `flojo` y `estirado`, si tiene) en la
     // nota `nota`. `a` = { volumen, intensidad, largo, retumbo, caida, tension }, como `Ajustes`.
-    function golpear(P, flojo, estirado, nota, a) {
+    function golpear(P, flojo, estirado, nota, a0) {
+      const a = { ...FINOS, ...a0 };
       let vivas = 0;
       for (const v of voces) if (v.ahogo === 0) vivas++;
       for (const v of voces) {
@@ -107,7 +137,7 @@ export function nucleoMutrongun(datos) {
         }
       }
       const v = { nota, edad: 0, ahogo: 0, subida: SUBIDA, desvio: 0, baja: 0, muerta: false, volumen: 1, empuje: 1, saturar: false, ruido: 0, ruidoBaja: 0, filtro: null, azar: null, giros: [] };
-      const k = Math.pow(2.0, (nota - P.raiz) / 12.0);
+      const k = Math.pow(2.0, (nota - P.raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
       const tt = a.tension < -1 ? -1 : a.tension > 1 ? 1 : a.tension;
       const q = tt < 0 ? flojo : tt > 0 ? estirado : null;
       const mq = q ? Math.abs(tt) : 0;
@@ -120,23 +150,25 @@ export function nucleoMutrongun(datos) {
       const sinRet = a.retumbo === undefined || a.retumbo === null;
       const ret = Math.pow(10.0, (sinRet ? P.retumbo : a.retumbo) / 20.0);
       const largo = a.largo > 0.05 ? a.largo : 0.05;
-      const fz = fuerzaDe(a.intensidad);
+      const fz = fuerzaDe(a.intensidad, a.sensibilidad);
       const fuerza = fz.r;
       const nivelTodo = fz.cuerpo;
       v.volumen = a.volumen;
-      v.empuje = Math.pow(10.0, P.saturar / 20.0);
-      v.saturar = P.saturar > 0.01;
+      const saturar = P.saturar + a.saturar;
+      v.empuje = Math.pow(10.0, saturar / 20.0);
+      v.saturar = saturar > 0.01;
       if (P.ruido.nivel > 0 && fuerza > 0) {
         v.ruido = P.ruido.nivel * nivelTodo * fuerza * pesoP;
-        v.ruidoBaja = Math.exp(-(P.ruido.caida * k) / (8.685889638 * fm));
-        v.filtro = pasaBanda(P.ruido.bajo * k, P.ruido.alto * k, fm);
+        if (a.roceDb !== 0) v.ruido *= Math.pow(10.0, a.roceDb / 20.0);
+        v.ruidoBaja = Math.exp(-(P.ruido.caida * a.roceCaida * k) / (8.685889638 * fm));
+        v.filtro = pasaBanda(P.ruido.bajo * a.roceBanda * k, P.ruido.alto * a.roceBanda * k, fm);
         v.azar = azar(2463534242 + Math.trunc(voces.length * 7919 + nota * 104729));
       }
       v.subida = SUBIDA + Math.trunc(fz.redondo * 110);
       const caidaSt = q ? (1 - mq) * P.caidaSt + mq * q.caidaSt : P.caidaSt;
       const caidaMs = q ? (1 - mq) * P.caidaMs + mq * q.caidaMs : P.caidaMs;
       v.desvio = caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
-      const tau = ((caidaMs > 0.1 ? caidaMs : 0.1) * te.tiempo * 0.001 * fm) / k;
+      const tau = ((caidaMs > 0.1 ? caidaMs : 0.1) * te.tiempo * (a.caidaTiempo > 0.05 ? a.caidaTiempo : 0.05) * 0.001 * fm) / k;
       v.baja = Math.exp(-PASO / tau);
       const poner = (t, nivelMedido, caida, esGolpe) => {
         const hz = baseT * t.razon * k * kt;
@@ -154,15 +186,22 @@ export function nucleoMutrongun(datos) {
           const db = 3.0 * te.brillo * octavas;
           nivel *= Math.pow(10.0, (db > 12 ? 12 : db) / 20.0);
         }
+        if (!esGolpe) {
+          if (a.brillo !== 0) nivel *= Math.pow(10.0, (a.brillo * octavas) / 20.0);
+          if (a.inclinacion !== 0) caida *= Math.pow(2.0, a.inclinacion * octavas);
+        } else {
+          if (a.golpeDb !== 0) nivel *= Math.pow(10.0, a.golpeDb / 20.0);
+          if (a.golpeCaida !== 1.0) caida *= a.golpeCaida;
+        }
         if (hz >= 0.45 * fm || nivel <= 0) return;
         const w = (2.0 * PI * hz) / fm;
         const r = Math.exp(-(caida * k) / (8.685889638 * fm));
         v.giros.push({ w, r, cr: r * Math.cos(w), ci: r * Math.sin(w), x: nivelTodo * nivel * Math.cos(t.fase), y: nivelTodo * nivel * Math.sin(t.fase) });
       };
-      for (const t of P.cuerpo) poner(t, pesoP * t.nivel * (t.razon >= P.corte ? ret : 1.0), (t.caida * fz.cola) / largo, false);
+      for (const t of P.cuerpo) poner(t, pesoP * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : P.corte) ? ret : 1.0), (t.caida * fz.cola) / largo, false);
       if (q && pesoQ > 1e-6) {
         const retQ = Math.pow(10.0, (sinRet ? q.retumbo : a.retumbo) / 20.0);
-        for (const t of q.cuerpo) poner(t, pesoQ * t.nivel * (t.razon >= q.corte ? retQ : 1.0), (t.caida * fz.cola) / largo, false);
+        for (const t of q.cuerpo) poner(t, pesoQ * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : q.corte) ? retQ : 1.0), (t.caida * fz.cola) / largo, false);
         for (const t of q.golpe) poner(t, pesoQ * t.nivel * fz.arriba, t.caida, true);
       }
       const duro = te.flojo + te.brillo;
@@ -177,6 +216,10 @@ export function nucleoMutrongun(datos) {
         poner(t, nivel, caida, true);
       }
       if (duro > 0) v.subida = Math.trunc(v.subida * (1.0 - 0.6 * duro)) + 2;
+      if (a.subida !== 1.0) {
+        v.subida = Math.trunc(v.subida * (a.subida > 0 ? a.subida : 0));
+        if (v.subida < 1) v.subida = 1;
+      }
       voces.push(v);
     }
 
@@ -236,28 +279,39 @@ export function nucleoMutrongun(datos) {
       if (Math.round(p.modo) === 0) {
         const nombre = BATERIA[Math.round(nota) - BASE_BATERIA];
         if (!nombre) return null;
-        const P = PARCHES[nombre];
+        const P = parcheDe(nombre);
         return { nombre, P, nota: P.raiz };
       }
       const nombre = CROMATICO[Math.max(0, Math.min(CROMATICO.length - 1, Math.round(p.parche)))];
-      return { nombre, P: PARCHES[nombre], nota };
+      return { nombre, P: parcheDe(nombre), nota };
+    }
+
+    // De los parámetros del plugin a los `Ajustes` del golpe.
+    function tocar(nombre, P, nota, velocidad, p) {
+      const flojo = PARCHES[nombre + '_aflojado'] || null;
+      const estirado = PARCHES[nombre + '_estirado'] || null;
+      const a = {
+        volumen: VOLUMEN * Math.pow(10, p.volumen / 20),
+        intensidad: velocidad / 127,
+        largo: p.largo,
+        retumbo: P.retumbo + p.retumbo,
+        caida: p.caida,
+        tension: p.tension,
+      };
+      for (const k of Object.keys(FINOS)) if (p[k] !== undefined) a[k] = p[k];
+      golpear(P, flojo, estirado, nota, a);
     }
 
     return {
       // Una nota MIDI con su velocidad (1..127) y los parámetros de ahora.
       golpe(nota, velocidad, p) {
         const e = elegir(nota, p);
-        if (!e) return;
-        const flojo = PARCHES[e.nombre + '_aflojado'] || null;
-        const estirado = PARCHES[e.nombre + '_estirado'] || null;
-        golpear(e.P, flojo, estirado, e.nota, {
-          volumen: VOLUMEN * Math.pow(10, p.volumen / 20),
-          intensidad: velocidad / 127,
-          largo: p.largo,
-          retumbo: e.P.retumbo + p.retumbo,
-          caida: p.caida,
-          tension: p.tension,
-        });
+        if (e) tocar(e.nombre, e.P, e.nota, velocidad, p);
+      },
+      // Un golpe de un tambor dado por su nombre, en su nota (el «Probar» del editor de tonos).
+      probar(nombre, velocidad, p) {
+        const P = parcheDe(nombre);
+        if (P) tocar(nombre, P, P.raiz, velocidad, p);
       },
       // Lo mismo que el C++, para la prueba: un golpe con los `Ajustes` dados.
       golpeCrudo(nombre, nota, a) {
@@ -274,6 +328,10 @@ export function nucleoMutrongun(datos) {
         voces.length = 0;
       },
       cuantas: () => voces.length,
+      // los tonos propios, todos de una vez (lo manda el nodo)
+      ponerTonos(t) {
+        propios = t && typeof t === 'object' ? t : {};
+      },
     };
   }
 

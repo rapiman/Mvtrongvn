@@ -33,6 +33,20 @@ export function procesadorMutrongun(moduleId, nucleo, datos) {
       return info;
     }
 
+    // Los tonos propios (el editor de tonos de la carátula): los manda el nodo.
+    async _onMessage(message) {
+      const d = message.data;
+      if (d && d.pz === 'tonos') {
+        this._t.ponerTonos(d.tonos);
+        return;
+      }
+      if (d && d.pz === 'probar') {
+        this._t.probar(d.nombre, d.velocidad || 100, this._p);
+        return;
+      }
+      return super._onMessage(message);
+    }
+
     _onMidi(midi) {
       const b = midi && midi.bytes;
       if (!b) return;

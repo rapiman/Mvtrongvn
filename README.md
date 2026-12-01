@@ -52,6 +52,13 @@ con `WAM=/ruta`). Dos modos: **batería** (desde la nota 36: bombo 808, bombo 90
 ricardo y los tres bongos, cada uno en su nota) y **cromático** (el tambor elegido; la nota lo
 agranda o lo achica). La velocidad viene del MIDI (100 = el golpe perfecto).
 
+La carátula va en carpetas: **Fácil** (modo, tambor, tensión, largo, caída de altura, retumbo,
+volumen), **Tamaño y caída**, **Golpe**, **Cuerpo**, **Fuerza**, **Roce** (los finos, cada uno con lo
+que hace) y **Tonos**, el editor: cada tono del tambor se arrastra en el gráfico y se le cambia la
+caída; los cambios quedan en el estado del plugin. Los finos también se prueban con `tocar`:
+
+    ./bin/tocar t.wav 48@0 --fino tamano=1.2,brillo=-3,corte=1.3
+
 ## Las congas
 
 De la más grande a la más chica. «Medido» es con `medir` desde una grabación; «calculado» es el

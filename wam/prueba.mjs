@@ -23,7 +23,7 @@ function leerWav(ruta) {
 }
 
 // Lo mismo que hace `tocar` con esos argumentos, pero con el JavaScript.
-function tocarJS(parche, golpes, tension, dur) {
+function tocarJS(parche, golpes, tension, dur, finos) {
   const P = DATOS.parches[parche];
   const total = Math.trunc(dur * FM);
   const x = new Float32Array(total);
@@ -32,7 +32,7 @@ function tocarJS(parche, golpes, tension, dur) {
     for (const g of golpes) {
       const en = Math.trunc(g.cuando * FM);
       if (en >= i && en < i + 128) {
-        const a = { volumen: 0.7, intensidad: 100 / 127, largo: 1, retumbo: -1, caida: 1, tension, ...g.a };
+        const a = { volumen: 0.7, intensidad: 100 / 127, largo: 1, retumbo: -1, caida: 1, tension, ...finos, ...g.a };
         t.golpeCrudo(parche, g.nota === undefined ? P.raiz : g.nota, a);
       }
     }
@@ -41,11 +41,11 @@ function tocarJS(parche, golpes, tension, dur) {
   return Float64Array.from(x, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767) / 32767);
 }
 
-function caso(titulo, parche, args, golpes, tension = 0, dur = 2.5) {
+function caso(titulo, parche, args, golpes, tension = 0, dur = 2.5, finos = null) {
   const ruta = join(tmp, 'c.wav');
-  execFileSync('./bin/tocar', [ruta, ...args, '--parche', parche, '--dur', String(dur), ...(tension ? ['--tension', String(tension)] : [])], { stdio: 'pipe' });
+  execFileSync('./bin/tocar', [ruta, ...args, '--parche', parche, '--dur', String(dur), ...(tension ? ['--tension', String(tension)] : []), ...(finos ? ['--fino', Object.entries(finos).map(([c, v]) => `${c}=${v}`).join(',')] : [])], { stdio: 'pipe' });
   const c = leerWav(ruta);
-  const j = tocarJS(parche, golpes, tension, dur);
+  const j = tocarJS(parche, golpes, tension, dur, finos || {});
   let se = 0;
   let ss = 0;
   let peor = 0;
@@ -71,6 +71,11 @@ caso('tumba (con roce), en otra nota', 'tumba', ['50@0', '57:90@0.5'], [{ cuando
 caso('quinto, muchos golpes seguidos', 'quinto', Array.from({ length: 12 }, (_, i) => `60@${(i * 0.1).toFixed(1)}`), Array.from({ length: 12 }, (_, i) => ({ cuando: Number((i * 0.1).toFixed(1)), nota: 60 })));
 caso('kultrun viejo (de adentro)', 'kultrun_viejo', [], [{ cuando: 0 }]);
 caso('bombo tipo 808 (de adentro)', 'bombo808', [], [{ cuando: 0 }]);
+// los finos (0.6.0)
+caso('finos: tamaño, caída y golpe', 'kultrun', ['48@0', '48:70@0.8'], [{ cuando: 0, nota: 48 }, { cuando: 0.8, nota: 48, a: { intensidad: 70 / 127 } }], 0, 2.5, { tamano: 1.2, caidaTiempo: 1.7, golpeDb: 4, golpeCaida: 0.6, subida: 3 });
+caso('finos: cuerpo y fuerza, con tensión medida', 'kultrun', ['48:120:1:5@0', '48:40@0.9'], [{ cuando: 0, nota: 48, a: { intensidad: 120 / 127, retumbo: 5 } }, { cuando: 0.9, nota: 48, a: { intensidad: 40 / 127 } }], -0.4, 2.5, { corte: 1.3, brillo: -2.5, inclinacion: 0.6, sensibilidad: 1.6, saturar: 6 });
+caso('finos: roce de la tumba', 'tumba', ['50@0', '55:110@0.6'], [{ cuando: 0, nota: 50 }, { cuando: 0.6, nota: 55, a: { intensidad: 110 / 127 } }], 0, 2, { roceDb: 5, roceCaida: 0.5, roceBanda: 1.4, sensibilidad: 0.5 });
+caso('finos: estimada, más chico y oscuro', 'kultrun_45', [], [{ cuando: 0 }], 0.6, 2, { tamano: 0.8, brillo: -4, golpeDb: -3, subida: 0.4 });
 
 rmSync(tmp, { recursive: true, force: true });
 if (fallas) {

@@ -11,7 +11,7 @@ import { WebAudioModule, WamNode } from '@webaudiomodules/sdk';
 import descriptor from './descriptor.json';
 import { mandarConFunciones } from '@comun/hilo.js';
 import { traducirInfo } from '@comun/idiomas.js';
-import { caratulaSimple } from '@comun/caratulaSimple.js';
+import { crearCaratula } from './caratula.js';
 import { nucleoMutrongun } from './nucleo.js';
 import { procesadorMutrongun } from './procesador.js';
 import { DATOS } from './parches.js';
@@ -39,32 +39,30 @@ export class NodoMutrongun extends WamNode {
 
   constructor(modulo) {
     super(modulo, { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+    // LOS TONOS PROPIOS (el editor de tonos): nombre del parche → { cuerpo, golpe }, cambiados a
+    // mano. Van en el estado y al hilo de audio; los parches medidos no se tocan.
+    this.tonos = {};
   }
-}
 
-// Encima del espectro, los tonos del tambor elegido (en el modo cromático): una raya por tono,
-// en su altura y con su nivel, el cuerpo más marcado que el golpe.
-function dibujar(g, { W, H, X, V, C }) {
-  if (Math.round(V.modo) !== 1) return;
-  const nombre = DATOS.cromatico[Math.round(V.parche)];
-  const P = nombre && DATOS.parches[nombre];
-  if (!P) return;
-  const alto = (nivel) => Math.max(3, Math.min(H - 4, (1 + Math.log10(Math.max(1e-4, nivel)) / 4) * (H - 8)));
-  const raya = (t, color, ancho) => {
-    const x = Math.round(X(P.base * t.razon)) + 0.5;
-    if (x < 0 || x > W) return;
-    g.strokeStyle = color;
-    g.lineWidth = ancho;
-    g.beginPath();
-    g.moveTo(x, H);
-    g.lineTo(x, H - alto(t.nivel));
-    g.stroke();
-  };
-  g.globalAlpha = 0.5;
-  for (const t of P.golpe) raya(t, C.tinta2, 1);
-  g.globalAlpha = 1;
-  for (const t of P.cuerpo) raya(t, C.acento, 2);
-  g.lineWidth = 1;
+  ponerTonos(tonos) {
+    this.tonos = tonos && typeof tonos === 'object' ? tonos : {};
+    if (!this._destroyed) this.port.postMessage({ pz: 'tonos', tonos: this.tonos });
+  }
+
+  // Un golpe de un tambor (por su nombre) desde la carátula, con los parámetros de ahora.
+  probar(nombre, velocidad = 100) {
+    if (!this._destroyed) this.port.postMessage({ pz: 'probar', nombre, velocidad });
+  }
+
+  async getState() {
+    const s = (await super.getState()) || {};
+    return Object.keys(this.tonos).length ? { ...s, tonos: this.tonos } : s;
+  }
+
+  async setState(estado) {
+    await super.setState(estado);
+    if (estado && typeof estado === 'object') this.ponerTonos(estado.tonos || {});
+  }
 }
 
 export default class Mutrongun extends WebAudioModule {
@@ -84,7 +82,7 @@ export default class Mutrongun extends WebAudioModule {
   }
 
   async createGui() {
-    return caratulaSimple(this.audioNode, { titulo: 'Mütrongün', PARAMS: N.PARAMS, dibujar });
+    return crearCaratula(this.audioNode, N.PARAMS, DATOS);
   }
 
   destroyGui(gui) {

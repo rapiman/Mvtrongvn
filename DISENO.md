@@ -230,6 +230,25 @@ kultrun −24,8 / −20,1; sesto −25,2 / −21,8; conga larga −24,0 / −17,
 quinto es el más difícil: dos tonos muy juntos que se baten y muchos tonos más. Su grabación trae un
 zumbido de 60 Hz (la red eléctrica) que, sin `--min 80`, se lleva la nota base.
 
+## Los finos (0.6.0)
+
+JP pidió los parámetros «más complejos», todos y en carpetas. Son trece campos de `Ajustes` que
+mueven las mismas cuentas del golpe, sin medir nada nuevo; con sus valores de partida el golpe es
+el mismo, muestra a muestra:
+
+- `tamano` divide el factor `k` de la nota: todo el tambor más grande (nota, caídas y roce, como
+  un tambor de otro diámetro con la misma tensión).
+- `caidaTiempo` multiplica lo que dura la caída de altura (`tau`).
+- `golpeDb` y `golpeCaida`: nivel y caída de los tonos del golpe, del parche y de la afinación medida.
+- `subida` multiplica la subida del principio, después del ajuste del «cuero duro»; nunca menos de una muestra.
+- `corte`: desde qué razón cuenta el retumbo; 0 = la del parche. Los parches medidos traen `corte 99`.
+- `brillo` (dB por octava) e `inclinacion` (la caída × 2^(inclinación × octavas)): solo al cuerpo.
+- `sensibilidad` abre o cierra la velocidad alrededor del 100 antes de `Fuerza` (0 = todas como el 100).
+- `saturar` se suma al del parche; `roceDb`, `roceCaida` y `roceBanda` mueven el ruido del principio.
+
+Los tonos que se cambian a mano en el editor del WAM no tocan los parches: son una copia por
+instancia que va en el estado del plugin (`tonos`: nombre → `{ cuerpo, golpe }`).
+
 ## Lo que falta
 
 1. **Que la fuerza y el lugar del golpe cambien el sonido de verdad.** Hoy es una suma de tonos
@@ -242,7 +261,7 @@ zumbido de 60 Hz (la red eléctrica) que, sin `--min 80`, se lleva la nota base.
 4. **Parches calculados desde medidas**: diámetro y tensión dan la nota; de un parche redondo
    ideal se conocen las razones entre sus tonos; cerrado, abierto y doble parche las cambian. Un
    tambor calculado no va a sonar igual a uno medido sin corregirlo con mediciones.
-5. **El plugin** (VST para FL Studio; WAM para Pizarrita) y su carátula.
+5. **El plugin VST** para FL Studio (el WAM para Pizarrita ya está, con su carátula).
 
 ## Los bombos que venían del sampler
 

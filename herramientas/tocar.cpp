@@ -1,7 +1,7 @@
 // Toca golpes y los deja en un .wav (mono, 16 bits, 44,1 kHz).
 //
 //   tocar salida.wav [nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...]
-//         [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]
+//         [--parche nombre|archivo.parche] [--tension T] [--fino clave=valor,...] [--normalizar] [--dur S]
 //
 // La velocidad va de 0 a 127, como en MIDI: 100 es el golpe como se midió, 127 lo más fuerte.
 // La tensión va de -1 (aflojado) a 1 (muy estirado); 0 es como se midió. --tension la pone para
@@ -28,9 +28,33 @@ struct Golpe {
   Ajustes a;
 };
 
+// --fino tamano=1.2,brillo=-3,...: los ajustes finos (los mismos nombres que en `Ajustes`)
+static bool ponerFinos(Ajustes& a, const std::string& texto) {
+  struct { const char* nombre; double* campo; } finos[] = {
+      {"tamano", &a.tamano},       {"caidaTiempo", &a.caidaTiempo}, {"golpeDb", &a.golpeDb},
+      {"golpeCaida", &a.golpeCaida}, {"subida", &a.subida},         {"corte", &a.corte},
+      {"brillo", &a.brillo},       {"inclinacion", &a.inclinacion}, {"sensibilidad", &a.sensibilidad},
+      {"saturar", &a.saturar},     {"roceDb", &a.roceDb},           {"roceCaida", &a.roceCaida},
+      {"roceBanda", &a.roceBanda}};
+  size_t ini = 0;
+  while (ini < texto.size()) {
+    size_t fin = texto.find(',', ini);
+    if (fin == std::string::npos) fin = texto.size();
+    const std::string par = texto.substr(ini, fin - ini);
+    const size_t igual = par.find('=');
+    bool hallado = false;
+    if (igual != std::string::npos)
+      for (auto& f : finos)
+        if (par.substr(0, igual) == f.nombre) { *f.campo = std::atof(par.c_str() + igual + 1); hallado = true; }
+    if (!hallado) { std::fprintf(stderr, "--fino: no entiendo «%s»\n", par.c_str()); return false; }
+    ini = fin + 1;
+  }
+  return true;
+}
+
 int main(int argc, char** argv) {
   if (argc < 2) {
-    std::fprintf(stderr, "uso: tocar salida.wav [nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...] [--parche nombre|archivo.parche] [--tension T] [--normalizar] [--dur S]\n");
+    std::fprintf(stderr, "uso: tocar salida.wav [nota[:velocidad[:largo[:retumbo[:caida[:tension]]]]]@segundo ...] [--parche nombre|archivo.parche] [--tension T] [--fino clave=valor,...] [--normalizar] [--dur S]\n");
     return 2;
   }
   const double fm = 44100.0;
@@ -64,8 +88,10 @@ int main(int argc, char** argv) {
   }
   const Parche& p = *elegido;
   Ajustes base;
-  for (int i = 2; i + 1 < argc; i++)
+  for (int i = 2; i + 1 < argc; i++) {
     if (std::string(argv[i]) == "--tension") base.tension = std::atof(argv[i + 1]);
+    if (std::string(argv[i]) == "--fino" && !ponerFinos(base, argv[i + 1])) return 1;
+  }
   std::vector<Golpe> golpes;
   bool normalizar = false;
   double dur = 0;
@@ -73,7 +99,7 @@ int main(int argc, char** argv) {
     std::string s = argv[i];
     if (s == "--normalizar") { normalizar = true; continue; }
     if (s == "--dur" && i + 1 < argc) { dur = std::atof(argv[++i]); continue; }
-    if ((s == "--parche" || s == "--tension") && i + 1 < argc) { i++; continue; }
+    if ((s == "--parche" || s == "--tension" || s == "--fino") && i + 1 < argc) { i++; continue; }
     Golpe g{0, p.raiz, base};
     const size_t arroba = s.find('@');
     if (arroba != std::string::npos) { g.cuando = std::atof(s.c_str() + arroba + 1); s = s.substr(0, arroba); }

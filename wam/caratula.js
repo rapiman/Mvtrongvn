@@ -1,0 +1,430 @@
+// LA CARÁTULA DE MÜTRONGÜN (0.6.0, JP: «y los otros parámetros, los más complejos?» — «todas,
+// carpetas»). Como la de Wirwir: arriba el gráfico (el espectro y los tonos del tambor) y los
+// botones de las carpetas; abajo, una carpeta a la vez:
+//   Fácil            modo, tambor, tensión, largo, caída, retumbo, volumen
+//   Tamaño y caída   el diámetro (en cm si se sabe) y lo que dura la caída de altura
+//   Golpe            el nivel y la caída de los tonos del golpe, la subida del principio
+//   Cuerpo           el corte del retumbo, el brillo y la inclinación de las caídas
+//   Fuerza           la sensibilidad a la velocidad y el saturar
+//   Roce             el nivel, la caída y la banda del ruido del principio
+//   Tonos            el editor: cada tono del tambor se arrastra (altura y nivel) y se le cambia la caída
+//
+// Usa lo común de los plugins propios (`rapiman/wam`: controles, espectros, idiomas).
+import { v, coloresDe, numero, el, lienzo, perilla, elegidor } from '@comun/controles.js';
+import { espectros, ejeFrecuencias } from '@comun/espectros.js';
+import { t as tComun, idioma } from '@comun/idiomas.js';
+
+// «Golpe» en la tabla común es el de Wirwir (un disparo, «One-shot»); acá es el del palo en el cuero.
+const t = (texto) => (texto === 'Golpe' && idioma() !== 'ES' ? tComun('Golpe del tambor') : tComun(texto));
+
+// Los diámetros que se saben (cm), para mostrar el tamaño en cm. Kultrun: README (el de JP, 40 cm;
+// los otros calculados de ese); el viejo, de unos 46 cm (lo recordó JP). Congas: la tabla del
+// README en pulgadas (lo del medio del rango). Los bongos y la tumba larga no se saben.
+const DIAMETROS = {
+  kultrun: 40,
+  kultrun_35: 35,
+  kultrun_45: 45,
+  kultrun_50: 50,
+  kultrun_viejo: 46,
+  supertumba: 14 * 2.54,
+  tumba: 12.25 * 2.54,
+  conga_3_2: 11.75 * 2.54,
+  quinto: 11 * 2.54,
+  requinto: 9.75 * 2.54,
+  ricardo: 9 * 2.54,
+};
+
+// Lo que hace cada fino, en una línea (va bajo su carpeta).
+const AYUDAS = {
+  tamano: 'Más grande: más grave y todo más lento, como un tambor de otro diámetro.',
+  caidaTiempo: 'Lo que tarda el golpe en bajar a su nota.',
+  golpeDb: 'Los tonos del principio, los del palo contra el cuero.',
+  golpeCaida: 'Más: el golpe se apaga antes y queda más seco.',
+  subida: 'Más: el principio sube más despacio, más blando.',
+  corte: 'Desde qué tono cuenta el retumbo (0 = el del parche; los medidos no traen: probar con 1,3).',
+  brillo: 'Sube o baja los tonos de arriba del cuerpo, por octava.',
+  inclinacion: 'Más: los tonos de arriba se apagan antes que los de abajo.',
+  sensibilidad: 'Cuánto cambia el sonido con la velocidad: 0 = todos como el 100, 2 = el doble.',
+  saturar: 'Empuja el sonido hasta que se aplasta (suma al del parche).',
+  roceDb: 'El ruido corto del principio. Solo en los tambores que traen roce.',
+  roceCaida: 'Más: el roce dura menos.',
+  roceBanda: 'Más: el roce más agudo.',
+};
+
+const CARPETAS = [
+  ['facil', 'Fácil'],
+  ['tamano', 'Tamaño y caída'],
+  ['golpe', 'Golpe'],
+  ['cuerpo', 'Cuerpo'],
+  ['fuerza', 'Fuerza'],
+  ['roce', 'Roce'],
+  ['tonos', 'Tonos'],
+];
+
+const copia = (x) => JSON.parse(JSON.stringify(x));
+const entre = (x, a, b) => Math.min(b, Math.max(a, x));
+const dB = (x) => 20 * Math.log10(Math.max(1e-9, x));
+
+const boton = (texto, alClic, titulo) => {
+  const b = el('button', `font:inherit;font-size:11px;color:${v('tinta')};background:${v('pantalla')};border:1px solid ${v('borde')};padding:1px 6px;cursor:pointer;`, texto);
+  b.type = 'button';
+  if (titulo) b.title = titulo;
+  b.addEventListener('click', alClic);
+  return b;
+};
+
+function textoDe(p, x) {
+  const dec = p.dec !== undefined ? p.dec : (p.paso || 1) < 1 ? 1 : 0;
+  return `${numero(x, dec)}${p.unidad ? ` ${p.unidad}` : ''}`;
+}
+
+export async function crearCaratula(nodo, PARAMS, DATOS) {
+  const leidos = await nodo.getParameterValues(false);
+  const V = {};
+  const porId = {};
+  for (const p of PARAMS) {
+    porId[p.id] = p;
+    V[p.id] = leidos && leidos[p.id] ? Number(leidos[p.id].value) : p.defecto;
+  }
+  const mandar = (id, value) => {
+    V[id] = value;
+    void nodo.setParameterValues({ [id]: { id, value, normalized: false } });
+    if (id === 'modo' || id === 'parche') alCambiarTambor();
+  };
+  const cromatico = () => Math.round(V.modo) === 1;
+  const elegido = () => DATOS.cromatico[entre(Math.round(V.parche), 0, DATOS.cromatico.length - 1)];
+
+  const caja = el(
+    'div',
+    `display:inline-flex;flex-direction:column;box-sizing:border-box;width:558px;user-select:none;` +
+      `background:${v('fondo')};color:${v('tinta')};border:1px solid ${v('borde')};font:12px/1.3 var(--pzw-letra,system-ui,sans-serif);`,
+  );
+  const cabecera = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:6px 8px;border-bottom:1px solid ${v('borde')};`);
+  cabecera.append(el('span', 'font-weight:bold;font-size:13px;margin-right:6px;', 'Mütrongün'));
+
+  const grafico = lienzo(536, 150);
+  const marcoGrafico = el('div', 'padding:8px 10px 4px;');
+  marcoGrafico.append(grafico.c);
+  const W = grafico.ancho;
+  const H = grafico.alto;
+  const { X, FX } = ejeFrecuencias(W);
+
+  // --- los controles, uno por parámetro
+  const controles = {};
+  const formatos = {
+    tamano: (x) => {
+      const d = cromatico() ? DIAMETROS[elegido()] : undefined;
+      return d ? `${numero(d * x, 0)} cm` : `${numero(x * 100, 0)} %`;
+    },
+    corte: (x) => (x < 0.005 ? t('del parche') : numero(x, 2)),
+  };
+  for (const p of PARAMS) {
+    if (p.tipo === 'choice') {
+      const c = elegidor({ nombre: t(p.nombre), opciones: p.opciones.map((x) => t(x)), alCambiar: (i) => mandar(p.id, i) });
+      c.poner(Math.round(V[p.id]));
+      const celda = el('div', 'display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;grid-column:span 2;');
+      celda.append(el('div', `color:${v('tinta2')};font-size:11px;white-space:nowrap;`, t(p.nombre)), c.el);
+      controles[p.id] = { ...c, el: celda, poner: (x) => c.poner(Math.round(x)) };
+    } else {
+      const formato = formatos[p.id] || ((x) => textoDe(p, x));
+      const c = perilla({ nombre: t(p.nombre), min: p.min, max: p.max, paso: p.paso || 1, log: !!p.log, porDefecto: p.defecto, formato, alCambiar: (x) => mandar(p.id, x) });
+      c.poner(V[p.id]);
+      controles[p.id] = c;
+    }
+  }
+
+  const marco = (...hijos) => {
+    const m = el('div', 'padding:4px 10px 10px;');
+    m.append(...hijos);
+    return m;
+  };
+  const conjunto = (nombre, ...hijos) => {
+    const c = el('div', `border:1px solid ${v('borde')};border-radius:3px;padding:2px 8px 6px;min-width:0;margin-top:6px;`);
+    if (nombre) c.append(el('div', `color:${v('tinta2')};font-size:11px;margin-bottom:2px;`, nombre));
+    c.append(...hijos);
+    return c;
+  };
+  // una carpeta de finos: cada perilla con su explicación al lado
+  const hojaFinos = (k, extra) => {
+    const lista = el('div', 'display:flex;flex-direction:column;gap:2px;');
+    for (const p of PARAMS.filter((x) => x.carpeta === k)) {
+      const f = el('div', 'display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;');
+      const ayuda = el('div', `color:${v('tinta2')};font-size:11px;`, t(AYUDAS[p.id] || ''));
+      f.append(controles[p.id].el, ayuda);
+      lista.append(f);
+    }
+    return [marco(conjunto('', lista), ...(extra ? [extra] : []))];
+  };
+
+  // --- la carpeta Roce dice qué tambores traen roce
+  const avisoRoce = el('div', `color:${v('tinta2')};font-size:11px;margin-top:6px;`);
+  const ponerAvisoRoce = () => {
+    const con = DATOS.cromatico.filter((n) => DATOS.parches[n].ruido && DATOS.parches[n].ruido.nivel > 0);
+    if (cromatico()) {
+      const P = DATOS.parches[elegido()];
+      avisoRoce.textContent = P.ruido && P.ruido.nivel > 0 ? `${t(P.nombre)}: ${t('trae roce')}.` : `${t(P.nombre)}: ${t('no trae roce')}. ${t('Traen roce')}: ${con.map((n) => t(DATOS.parches[n].nombre)).join(', ')}.`;
+    } else avisoRoce.textContent = `${t('Traen roce')}: ${con.map((n) => t(DATOS.parches[n].nombre)).join(', ')}.`;
+  };
+
+  // --- EL EDITOR DE TONOS: el tambor que se edita (por defecto, el elegido), sus tonos en el
+  // gráfico (el cuerpo grueso, el golpe fino) y el tono elegido con sus tres números.
+  let tonos = copia(nodo.tonos || {});
+  let editado = elegido();
+  let sel = null; // { lista: 'cuerpo' | 'golpe', i }
+  const tonosDe = (nombre) => {
+    const P = DATOS.parches[nombre];
+    const x = tonos[nombre];
+    return { cuerpo: (x && x.cuerpo) || P.cuerpo, golpe: (x && x.golpe) || P.golpe };
+  };
+  const guardarTonos = () => nodo.ponerTonos(copia(tonos));
+  const cambiarTono = (cambio) => {
+    if (!sel) return;
+    const P = DATOS.parches[editado];
+    const propio = tonos[editado] || (tonos[editado] = { cuerpo: copia(P.cuerpo), golpe: copia(P.golpe) });
+    Object.assign(propio[sel.lista][sel.i], cambio);
+    guardarTonos();
+    ponerNumeros();
+  };
+  const elegirEditado = elegidor({
+    nombre: t('Tambor'),
+    opciones: DATOS.cromatico.map((n) => t(DATOS.parches[n].nombre)),
+    alCambiar: (i) => {
+      editado = DATOS.cromatico[i];
+      sel = null;
+      ponerNumeros();
+    },
+  });
+  const perRazon = perilla({ nombre: t('Altura'), min: 0.2, max: 40, paso: 0.001, log: true, porDefecto: 1, formato: (x) => `${numero(x, 3)}×`, alCambiar: (x) => cambiarTono({ razon: x }) });
+  const perNivel = perilla({ nombre: t('Nivel'), min: -80, max: 6, paso: 0.5, porDefecto: -20, formato: (x) => `${numero(x, 1)} dB`, alCambiar: (x) => cambiarTono({ nivel: Math.pow(10, x / 20) }) });
+  const perCaida = perilla({ nombre: t('Caída'), min: 5, max: 3000, paso: 0.5, log: true, porDefecto: 60, formato: (x) => `${numero(x, 0)} dB/s`, alCambiar: (x) => cambiarTono({ caida: x }) });
+  const textoTono = el('div', `font-size:11px;color:${v('tinta2')};`);
+  const ponerNumeros = () => {
+    elegirEditado.poner(DATOS.cromatico.indexOf(editado));
+    const T = tonosDe(editado);
+    const x = sel && T[sel.lista][sel.i];
+    for (const c of [perRazon, perNivel, perCaida]) c.el.style.opacity = x ? '1' : '0.4';
+    if (!x) {
+      textoTono.textContent = t('Clic en una raya del gráfico para elegir un tono; arrastrarla la mueve (de lado: la altura; arriba y abajo: el nivel).');
+      return;
+    }
+    const P = DATOS.parches[editado];
+    perRazon.poner(x.razon);
+    perNivel.poner(dB(x.nivel));
+    perCaida.poner(x.caida);
+    textoTono.textContent = `${t(sel.lista === 'cuerpo' ? 'Cuerpo' : 'Golpe')} ${sel.i + 1}: ${numero(P.base * x.razon, 1)} Hz`;
+  };
+  const hojaTonos = () => {
+    const arriba = el('div', 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;');
+    arriba.append(
+      el('span', `color:${v('tinta2')};font-size:11px;`, t('Tambor')),
+      elegirEditado.el,
+      boton(t('Probar'), () => nodo.probar(editado), t('Un golpe de este tambor, con los parámetros de ahora')),
+      boton(t('Restaurar este tambor'), () => {
+        delete tonos[editado];
+        guardarTonos();
+        ponerNumeros();
+      }),
+      boton(t('Restaurar todos'), () => {
+        tonos = {};
+        guardarTonos();
+        ponerNumeros();
+      }),
+    );
+    const perillas = el('div', 'display:grid;grid-template-columns:repeat(3,72px) 1fr;gap:6px;align-items:center;');
+    perillas.append(perRazon.el, perNivel.el, perCaida.el, textoTono);
+    return [marco(conjunto('', arriba, perillas))];
+  };
+
+  // --- las carpetas
+  const contenidos = {};
+  const armar = {
+    facil: () => {
+      const fila = el('div', 'display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px 4px;align-items:start;');
+      for (const p of PARAMS.filter((x) => !x.carpeta)) fila.append(controles[p.id].el);
+      return [marco(conjunto('', fila))];
+    },
+    tamano: () => hojaFinos('tamano'),
+    golpe: () => hojaFinos('golpe'),
+    cuerpo: () => hojaFinos('cuerpo'),
+    fuerza: () => hojaFinos('fuerza'),
+    roce: () => hojaFinos('roce', avisoRoce),
+    tonos: hojaTonos,
+  };
+  const paginas = el('div', 'height:236px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;');
+  let carpeta = 'facil';
+  const botones = {};
+  for (const [k, nombre] of CARPETAS) {
+    const b = boton(t(nombre), () => ponerCarpeta(k));
+    b.style.padding = '1px 5px';
+    botones[k] = b;
+    cabecera.append(b);
+  }
+  const ponerCarpeta = (k) => {
+    carpeta = k;
+    if (!contenidos[k]) contenidos[k] = armar[k]();
+    if (k === 'tonos') ponerNumeros();
+    if (k === 'roce') ponerAvisoRoce();
+    paginas.replaceChildren(...contenidos[k]);
+    paginas.scrollTop = 0;
+    for (const [kk, b] of Object.entries(botones)) {
+      b.style.fontWeight = kk === carpeta ? 'bold' : '';
+      b.style.background = kk === carpeta ? v('acento') : v('pantalla');
+    }
+    grafico.c.style.cursor = k === 'tonos' ? 'crosshair' : '';
+  };
+  // al cambiar de tambor: el tamaño en cm, el aviso del roce y, si no se está editando otro, el editor
+  function alCambiarTambor() {
+    controles.tamano.poner(V.tamano);
+    ponerAvisoRoce();
+    if (cromatico() && carpeta !== 'tonos') {
+      editado = elegido();
+      sel = null;
+    }
+  }
+  caja.append(cabecera, marcoGrafico, paginas);
+  ponerCarpeta('facil');
+
+  // --- el gráfico: el espectro y los tonos del tambor (en Tonos, el que se edita)
+  const nivelAlto = (nivel) => entre((1 + Math.log10(Math.max(1e-4, nivel)) / 4) * (H - 8), 3, H - 4);
+  const altoNivel = (y) => Math.pow(10, 4 * (entre((H - y) / (H - 8), 0.001, 1.02) - 1));
+  const queDibujar = () => (carpeta === 'tonos' ? editado : cromatico() ? elegido() : null);
+  const esp = espectros(nodo);
+  let C = coloresDe(caja);
+  const pintar = () => {
+    const g = grafico.g;
+    g.fillStyle = C.pantalla;
+    g.fillRect(0, 0, W, H);
+    g.lineWidth = 1;
+    g.font = '11px system-ui, sans-serif';
+    g.textAlign = 'left';
+    for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
+      const x = Math.round(X(f)) + 0.5;
+      g.strokeStyle = C.traza;
+      g.globalAlpha = f === 100 || f === 1000 || f === 10000 ? 0.9 : 0.45;
+      g.beginPath();
+      g.moveTo(x, 1);
+      g.lineTo(x, H - 1);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = C.tinta2;
+    for (const [f, tx] of [[100, '100'], [1000, '1 k'], [10000, '10 k']]) g.fillText(tx, X(f) + 3, H - 4);
+    if (esp) esp.dibujar(g, W, H, C, FX);
+    const nombre = queDibujar();
+    if (nombre) {
+      const P = DATOS.parches[nombre];
+      const T = tonosDe(nombre);
+      const raya = (lista, i, color, ancho) => {
+        const tn = T[lista][i];
+        const x = Math.round(X(P.base * tn.razon)) + 0.5;
+        if (x < 0 || x > W) return;
+        const elegida = sel && carpeta === 'tonos' && sel.lista === lista && sel.i === i;
+        g.strokeStyle = elegida ? C.tinta : color;
+        g.lineWidth = elegida ? ancho + 1 : ancho;
+        g.beginPath();
+        g.moveTo(x, H);
+        g.lineTo(x, H - nivelAlto(tn.nivel));
+        g.stroke();
+        if (elegida) {
+          g.fillStyle = C.tinta;
+          g.beginPath();
+          g.arc(x, H - nivelAlto(tn.nivel), 3, 0, 2 * Math.PI);
+          g.fill();
+        }
+      };
+      g.globalAlpha = 0.6;
+      T.golpe.forEach((_, i) => raya('golpe', i, C.tinta2, 1));
+      g.globalAlpha = 1;
+      T.cuerpo.forEach((_, i) => raya('cuerpo', i, C.acento, 2));
+      g.lineWidth = 1;
+      if (carpeta === 'tonos') {
+        g.fillStyle = C.tinta2;
+        g.textAlign = 'right';
+        g.fillText(`${t(P.nombre)}${tonos[nombre] ? ` (${t('cambiado')})` : ''}`, W - 6, 13);
+      }
+    }
+    g.strokeStyle = C.borde;
+    g.strokeRect(0.5, 0.5, W - 1, H - 1);
+  };
+
+  // arrastrar los tonos (solo en la carpeta Tonos)
+  let arrastre = null;
+  const posicion = (ev) => {
+    const r = grafico.c.getBoundingClientRect();
+    return [((ev.clientX - r.left) / r.width) * W, ((ev.clientY - r.top) / r.height) * H];
+  };
+  grafico.c.addEventListener('pointerdown', (ev) => {
+    if (carpeta !== 'tonos') return;
+    const [x] = posicion(ev);
+    const P = DATOS.parches[editado];
+    const T = tonosDe(editado);
+    let mejor = null;
+    for (const lista of ['cuerpo', 'golpe'])
+      T[lista].forEach((tn, i) => {
+        const d = Math.abs(X(P.base * tn.razon) - x) + (lista === 'golpe' ? 1 : 0);
+        if (d < 8 && (!mejor || d < mejor.d)) mejor = { lista, i, d };
+      });
+    sel = mejor ? { lista: mejor.lista, i: mejor.i } : null;
+    ponerNumeros();
+    if (!sel) return;
+    arrastre = { id: ev.pointerId };
+    grafico.c.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+  });
+  grafico.c.addEventListener('pointermove', (ev) => {
+    if (!arrastre || arrastre.id !== ev.pointerId || !sel) return;
+    const [x, y] = posicion(ev);
+    const P = DATOS.parches[editado];
+    const cambio = { nivel: altoNivel(y) };
+    if (!ev.shiftKey) cambio.razon = entre(FX(entre(x, 0, W)) / P.base, 0.2, 40);
+    cambiarTono(cambio);
+  });
+  const soltarArrastre = () => (arrastre = null);
+  grafico.c.addEventListener('pointerup', soltarArrastre);
+  grafico.c.addEventListener('pointercancel', soltarArrastre);
+
+  let cuadro = 0;
+  let cuadros = 0;
+  let visto = false;
+  let reloj = 0;
+  const soltar = () => {
+    if (!cuadro && !reloj) return;
+    cancelAnimationFrame(cuadro);
+    clearInterval(reloj);
+    cuadro = 0;
+    reloj = 0;
+    if (esp) esp.soltar();
+  };
+  const bucle = () => {
+    if (caja.isConnected) visto = true;
+    else if (visto) return soltar();
+    if (cuadros++ % 60 === 0) C = coloresDe(caja);
+    pintar();
+    cuadro = requestAnimationFrame(bucle);
+  };
+  // si los parámetros cambian por otro lado (un estado, una automatización), los controles se ponen al día
+  reloj = setInterval(() => {
+    if (esp) esp.recolgar();
+    nodo.getParameterValues(false).then((vals) => {
+      if (!vals || !reloj) return;
+      let tambor = false;
+      for (const p of PARAMS) {
+        if (!vals[p.id] || controles[p.id].agarrada()) continue;
+        const x = Number(vals[p.id].value);
+        if (Math.abs(x - V[p.id]) < 1e-4) continue;
+        V[p.id] = x;
+        controles[p.id].poner(x);
+        if (p.id === 'modo' || p.id === 'parche') tambor = true;
+      }
+      if (tambor) alCambiarTambor();
+    });
+    // y los tonos, si el estado los cambió
+    if (!arrastre && JSON.stringify(nodo.tonos || {}) !== JSON.stringify(tonos)) {
+      tonos = copia(nodo.tonos || {});
+      ponerNumeros();
+    }
+  }, 500);
+  cuadro = requestAnimationFrame(bucle);
+  caja._pzSoltar = soltar;
+  return caja;
+}
