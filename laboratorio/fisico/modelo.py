@@ -18,6 +18,8 @@ from scipy.special import jv, jvp, jn_zeros, jnp_zeros
 from scipy.integrate import quad
 
 RHO = 1.2  # aire, kg/m³
+import os as _os
+RESORTE_AIRE = float(_os.environ.get('RESORTE_AIRE', '1'))
 C = 343.0  # m/s
 
 
@@ -135,7 +137,9 @@ class Tambor:
             j, k, norm, K, Ms, al, Nal, Cia = self._matrices(m, T)
             if m == 0:
                 # el resorte del aire encerrado: lo que cambia el volumen sube la presión
-                K = K + RHO * C * C / self.h * np.outer(Cia[:, 0], Cia[:, 0]) / Nal[0]
+                # RESORTE_AIRE < 1: el cuenco no cierra del todo (el amarre de cuero deja pasar aire, la
+                # madera cede) y el aire encerrado empuja menos: baja el modo que bombea, el (0,1)
+                K = K + RESORTE_AIRE * RHO * C * C / self.h * np.outer(Cia[:, 0], Cia[:, 0]) / Nal[0]
             # arranque: en el vacío
             w0 = np.sqrt(T / self.sigma) * k
             for n in range(min(self.N, 6)):

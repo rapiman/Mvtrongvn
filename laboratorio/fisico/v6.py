@@ -71,6 +71,9 @@ if os.environ.get('LCUERO'):
     # otra afinación (el aflojado, cuero sin calentar): la pérdida del cuero se da de afuera
     L2 = float(os.environ['LCUERO']); cd = hp.caidas(ms, L2, g['B'], g['F0'])
     cd = np.array([c + (KN - 1) * L2 * x['frac'] if x['n'] >= 2 else c for x, c in zip(ms, cd)]); L = L2
+# FUGA01: la misma fuga de aire por el amarre apaga más rápido el modo que bombea, el (0,1)
+FUGA01 = float(os.environ.get('FUGA01', '1'))
+cd = np.array([c * FUGA01 if (x['m'], x['n']) == (0, 1) else c for x, c in zip(ms, cd)])
 print(f"pérdida del cuero {L:.0f} dB/s; modos con anillos ×{KN:.2f}")
 def niveles(r0, tau):
     out = []
