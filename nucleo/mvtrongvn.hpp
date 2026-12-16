@@ -246,12 +246,20 @@ class Tambor {
         if (a.golpeCaida != 1.0) caida *= a.golpeCaida;
       }
       if (hz >= 0.45 * fm_ || nivel <= 0) return;
-      Giro g;
+      Giro g{};
       g.w = 2.0 * PI * hz / fm_;
       // al achicar el tambor todo pasa más rápido: la caída sube con la altura
       g.r = std::exp(-(caida * k) / (8.685889638 * fm_));
       g.cr = g.r * std::cos(g.w);
       g.ci = g.r * std::sin(g.w);
+      // el tono que se transforma: crece con la fuerza como la caída del parche, y es más rápido en
+      // un tambor más chico
+      if (t.subeSt != 0 && !esGolpe) {
+        g.sube = t.subeSt * (a.caida > 0 ? a.caida : 0) * fz.caida;
+        const double ts = (t.subeMs > 0.1 ? t.subeMs : 0.1) * 0.001 * fm_ / k;  // en muestras
+        g.subeBaja = std::exp(-static_cast<double>(PASO) / ts);
+        if (g.sube != 0) v.transforma = true;
+      }
       g.x = nivelTodo * nivel * std::cos(t.fase);
       g.y = nivelTodo * nivel * std::sin(t.fase);
       v.giros.push_back(g);
@@ -292,14 +300,20 @@ class Tambor {
       double energia = 0;
       for (int i = 0; i < n; i++) {
         // cada PASO muestras, mientras dure la caída, se corrige el giro de cada tono
-        if (v.desvio > 0 && v.edad % PASO == 0) {
+        if ((v.desvio > 0 || v.transforma) && v.edad % PASO == 0) {
           const bool sigue = v.desvio > FIN_DESVIO;
-          const double f = sigue ? std::pow(2.0, v.desvio / 12.0) : 1.0;
+          const double d = sigue ? v.desvio : 0.0;
+          bool quedan = false;
           for (auto& g : v.giros) {
+            const double s = std::fabs(g.sube) > FIN_DESVIO ? g.sube : 0.0;
+            const double f = (d != 0 || s != 0) ? std::pow(2.0, (d + s) / 12.0) : 1.0;
             g.cr = g.r * std::cos(g.w * f);
             g.ci = g.r * std::sin(g.w * f);
+            if (s != 0) { g.sube *= g.subeBaja; quedan = true; }
+            else g.sube = 0;
           }
           v.desvio = sigue ? v.desvio * v.baja : 0;
+          v.transforma = quedan;
         }
         double s = 0;
         for (auto& g : v.giros) {
@@ -338,6 +352,7 @@ class Tambor {
  private:
   struct Giro {
     double x, y, cr, ci, w, r;
+    double sube = 0, subeBaja = 1;  // el tono que se transforma: semitonos que va arriba ahora
   };
   struct Voz {
     double nota = 0;
@@ -346,6 +361,7 @@ class Tambor {
     int subida = SUBIDA;
     double desvio = 0;  // semitonos que va arriba ahora
     double baja = 0;    // por cuánto se multiplica el desvío cada PASO
+    bool transforma = false;  // algún tono todavía se está transformando
     bool muerta = false;
     double volumen = 1, empuje = 1;
     bool saturar = false;

@@ -31,8 +31,10 @@ function leer(ruta) {
       if (clave === 'cuerpo' || clave === 'golpe') return void (seccion = clave);
       if (seccion) {
         const t = sin.split(/\s+/).map(Number);
-        if (t.length !== 4 || t.some(isNaN)) mal();
-        p[seccion].push({ razon: t[0], caida: t[1], nivel: t[2], fase: t[3] });
+        if ((t.length !== 4 && t.length !== 6) || t.some(isNaN)) mal();
+        const tono = { razon: t[0], caida: t[1], nivel: t[2], fase: t[3] };
+        if (t.length === 6 && t[4] !== 0) Object.assign(tono, { subeSt: t[4], subeMs: t[5] });  // el tono que se transforma
+        p[seccion].push(tono);
       } else if (clave === 'nombre') p.nombre = sin.slice(6).trim();
       else if (clave === 'base') p.base = n[0];
       else if (clave === 'raiz') p.raiz = n[0];

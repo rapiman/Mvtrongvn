@@ -14,6 +14,11 @@ namespace mvtrongvn {
 
 struct Tono {
   double razon, caida, nivel, fase;
+  // EL TONO QUE SE TRANSFORMA (2026-12-16, JP: «el golpe hace un tono grave que se va convirtiendo
+  // en otra cosa según la forma del cuenco»): parte `subeSt` semitonos más arriba y baja a su altura
+  // en `subeMs` ms (constante de tiempo), aparte de la caída de todo el parche. 0 = un tono fijo.
+  // En el archivo van como quinta y sexta columna, solo si el tono las usa.
+  double subeSt = 0, subeMs = 0;
 };
 
 // El roce del golpe: un ruido corto, filtrado entre `bajo` y `alto` Hz, que parte con `nivel` y
@@ -168,6 +173,7 @@ inline const Parche* parchePorNombre(const char* n) {
 //   ruido 0.01 900 300 2500   (nivel, dB/s, Hz bajo, Hz alto)
 //   cuerpo
 //   1.0000 120 0.80000 -1.2300   (razón, caída dB/s, nivel, fase) — uno por línea
+//   0.9885 48.7 0.30000 0 1.5 89  (además, si el tono se transforma: sube en semitonos y su tiempo en ms)
 //   golpe
 //   ...
 inline bool escribirParche(const Parche& p, const std::string& ruta, const std::string& comentario = "") {
@@ -178,7 +184,11 @@ inline bool escribirParche(const Parche& p, const std::string& ruta, const std::
                p.corte, p.caidaSt, p.caidaMs, p.retumbo, p.saturar);
   std::fprintf(f, "ruido %.6f %.1f %.1f %.1f\n", p.ruido.nivel, p.ruido.caida, p.ruido.bajo, p.ruido.alto);
   std::fprintf(f, "cuerpo\n");
-  for (const auto& t : p.cuerpo) std::fprintf(f, "%.5f %.1f %.6f %.4f\n", t.razon, t.caida, t.nivel, t.fase);
+  for (const auto& t : p.cuerpo) {
+    std::fprintf(f, "%.5f %.1f %.6f %.4f", t.razon, t.caida, t.nivel, t.fase);
+    if (t.subeSt != 0) std::fprintf(f, " %.3f %.1f", t.subeSt, t.subeMs);
+    std::fprintf(f, "\n");
+  }
   std::fprintf(f, "golpe\n");
   for (const auto& t : p.golpe) std::fprintf(f, "%.5f %.1f %.6f %.4f\n", t.razon, t.caida, t.nivel, t.fase);
   return std::fclose(f) == 0;
@@ -206,7 +216,8 @@ inline bool leerParche(const std::string& ruta, Parche& p, std::string& error) {
     if (k == "golpe") { seccion = 2; continue; }
     if (seccion) {
       Tono t;
-      if (std::sscanf(linea, "%lf %lf %lf %lf", &t.razon, &t.caida, &t.nivel, &t.fase) != 4) ok = false;
+      const int leidos = std::sscanf(linea, "%lf %lf %lf %lf %lf %lf", &t.razon, &t.caida, &t.nivel, &t.fase, &t.subeSt, &t.subeMs);
+      if (leidos != 4 && leidos != 6) ok = false;
       else (seccion == 1 ? p.cuerpo : p.golpe).push_back(t);
     } else if (k == "nombre") {
       std::string v = resto;

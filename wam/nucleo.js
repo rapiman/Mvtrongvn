@@ -136,7 +136,7 @@ export function nucleoMutrongun(datos) {
           vivas--;
         }
       }
-      const v = { nota, edad: 0, ahogo: 0, subida: SUBIDA, desvio: 0, baja: 0, muerta: false, volumen: 1, empuje: 1, saturar: false, ruido: 0, ruidoBaja: 0, filtro: null, azar: null, giros: [] };
+      const v = { nota, edad: 0, ahogo: 0, subida: SUBIDA, desvio: 0, baja: 0, transforma: false, muerta: false, volumen: 1, empuje: 1, saturar: false, ruido: 0, ruidoBaja: 0, filtro: null, azar: null, giros: [] };
       const k = Math.pow(2.0, (nota - P.raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
       const tt = a.tension < -1 ? -1 : a.tension > 1 ? 1 : a.tension;
       const q = tt < 0 ? flojo : tt > 0 ? estirado : null;
@@ -196,7 +196,15 @@ export function nucleoMutrongun(datos) {
         if (hz >= 0.45 * fm || nivel <= 0) return;
         const w = (2.0 * PI * hz) / fm;
         const r = Math.exp(-(caida * k) / (8.685889638 * fm));
-        v.giros.push({ w, r, cr: r * Math.cos(w), ci: r * Math.sin(w), x: nivelTodo * nivel * Math.cos(t.fase), y: nivelTodo * nivel * Math.sin(t.fase) });
+        // el tono que se transforma (como en el núcleo de C++)
+        let sube = 0, subeBaja = 1;
+        if (t.subeSt && !esGolpe) {
+          sube = t.subeSt * (a.caida > 0 ? a.caida : 0) * fz.caida;
+          const ts = ((t.subeMs > 0.1 ? t.subeMs : 0.1) * 0.001 * fm) / k;
+          subeBaja = Math.exp(-PASO / ts);
+          if (sube !== 0) v.transforma = true;
+        }
+        v.giros.push({ w, r, cr: r * Math.cos(w), ci: r * Math.sin(w), x: nivelTodo * nivel * Math.cos(t.fase), y: nivelTodo * nivel * Math.sin(t.fase), sube, subeBaja });
       };
       for (const t of P.cuerpo) poner(t, pesoP * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : P.corte) ? ret : 1.0), (t.caida * fz.cola) / largo, false);
       if (q && pesoQ > 1e-6) {
@@ -229,14 +237,22 @@ export function nucleoMutrongun(datos) {
         let energia = 0;
         const G = v.giros;
         for (let i = desde; i < hasta; i++) {
-          if (v.desvio > 0 && v.edad % PASO === 0) {
+          if ((v.desvio > 0 || v.transforma) && v.edad % PASO === 0) {
             const sigue = v.desvio > FIN_DESVIO;
-            const f = sigue ? Math.pow(2.0, v.desvio / 12.0) : 1.0;
+            const d = sigue ? v.desvio : 0.0;
+            let quedan = false;
             for (const g of G) {
+              const s = Math.abs(g.sube) > FIN_DESVIO ? g.sube : 0.0;
+              const f = d !== 0 || s !== 0 ? Math.pow(2.0, (d + s) / 12.0) : 1.0;
               g.cr = g.r * Math.cos(g.w * f);
               g.ci = g.r * Math.sin(g.w * f);
+              if (s !== 0) {
+                g.sube *= g.subeBaja;
+                quedan = true;
+              } else g.sube = 0;
             }
             v.desvio = sigue ? v.desvio * v.baja : 0;
+            v.transforma = quedan;
           }
           let s = 0;
           for (const g of G) {
