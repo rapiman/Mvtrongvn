@@ -9,6 +9,7 @@
 import { v, coloresDe, numero, el, lienzo, perilla, elegidor } from '@comun/controles.js';
 import { espectros, ejeFrecuencias } from '@comun/espectros.js';
 import { t as tComun, idioma } from '@comun/idiomas.js';
+import { FABRICA, estadoDeFabrica, empaquetar, desempaquetar } from './presets.js';
 
 // «Golpe» en la tabla común es el de Wirwir (un disparo, «One-shot»); acá es el del palo en el cuero.
 const t = (texto) => (texto === 'Golpe' && idioma() !== 'ES' ? tComun('Golpe del tambor') : tComun(texto));
@@ -103,6 +104,126 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
   );
   const cabecera = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:6px 8px;border-bottom:1px solid ${v('borde')};`);
   cabecera.append(el('span', 'font-weight:bold;font-size:13px;margin-right:6px;', 'Mütrongün'));
+
+  // --- LOS PRESETS (0.10.0): como en Wirwir. De fábrica, en un archivo o en la caja (si el anfitrión
+  // lo ofrece: `nodo.pz`). Ver `presets.js`.
+  const filaPresets = el('div', `display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid ${v('borde')};`);
+  const estiloCampo = `font:inherit;font-size:11px;color:${v('tinta')};background:${v('pantalla')};border:1px solid ${v('borde')};padding:1px 4px;`;
+  const selPreset = el('select', `${estiloCampo}max-width:230px;`);
+  const nombrePreset = el('input', `${estiloCampo}width:120px;`);
+  nombrePreset.placeholder = t('Nombre del preset');
+  nombrePreset.addEventListener('keydown', (ev) => ev.stopPropagation());
+  const avisoPreset = el('span', `color:${v('tinta2')};font-size:11px;`);
+  const avisar = (texto) => {
+    avisoPreset.textContent = texto;
+    clearTimeout(avisar.reloj);
+    avisar.reloj = setTimeout(() => (avisoPreset.textContent = ''), 4000);
+  };
+  const pz = nodo.pz || {};
+  let enCaja = [];
+  const leerCaja = async () => {
+    if (typeof pz.presets !== 'function') return [];
+    try {
+      const l = await pz.presets();
+      return Array.isArray(l) ? l.filter((x) => x && typeof x.nombre === 'string' && desempaquetar(x.datos)) : [];
+    } catch {
+      return [];
+    }
+  };
+  const llenarPresets = async (elegido = '') => {
+    enCaja = await leerCaja();
+    const opcion = (valor, texto) => {
+      const o = el('option', '', texto);
+      o.value = valor;
+      return o;
+    };
+    const fab = el('optgroup');
+    fab.label = t('De fábrica');
+    FABRICA.forEach((P, i) => fab.append(opcion(`f${i}`, t(P.nombre))));
+    const grupos = [opcion('', `— ${t('Preset')} —`), fab];
+    if (typeof pz.presets === 'function') {
+      const enLa = el('optgroup');
+      enLa.label = t('En la caja');
+      for (const x of enCaja) enLa.append(opcion(`c:${x.nombre}`, x.nombre));
+      grupos.push(enLa);
+    }
+    selPreset.replaceChildren(...grupos);
+    selPreset.value = elegido;
+  };
+  // un estado encima de los valores de partida (un preset viejo puede no traer los parámetros nuevos)
+  const aplicar = async (estado) => {
+    const base = estadoDeFabrica({}, PARAMS, DATOS.cromatico);
+    await nodo.setState({ ...estado, parameterValues: { ...base.parameterValues, ...(estado.parameterValues || {}) }, tonos: estado.tonos || {} });
+  };
+  selPreset.addEventListener('change', () => {
+    const val = selPreset.value;
+    if (!val) return;
+    if (val.startsWith('f')) {
+      const P = FABRICA[Number(val.slice(1))];
+      if (P) void aplicar(estadoDeFabrica(P, PARAMS, DATOS.cromatico));
+      nombrePreset.value = '';
+    } else if (val.startsWith('c:')) {
+      const x = enCaja.find((y) => `c:${y.nombre}` === val);
+      const d = x && desempaquetar(x.datos);
+      if (d) void aplicar(d.estado);
+      nombrePreset.value = x ? x.nombre : '';
+    }
+  });
+  const nombreOAvisar = () => {
+    const nombre = nombrePreset.value.trim();
+    if (!nombre) {
+      nombrePreset.focus();
+      avisar(t('Falta el nombre del preset'));
+    }
+    return nombre;
+  };
+  const enLaCaja = typeof pz.guardarPreset === 'function';
+  const botonGuardar = boton(t('Guardar'), async () => {
+    const nombre = nombreOAvisar();
+    if (!nombre) return;
+    const r = await pz.guardarPreset({ nombre, datos: empaquetar(nombre, await nodo.getState()) });
+    if (r === false) return avisar(t('No se pudo guardar en la caja'));
+    await llenarPresets(`c:${nombre}`);
+    avisar(t('Guardado en la caja'));
+  }, t('Guardar en la caja'));
+  const botonBorrar = boton(t('Borrar'), async () => {
+    const val = selPreset.value;
+    if (!val.startsWith('c:') || typeof pz.borrarPreset !== 'function') return;
+    await pz.borrarPreset(val.slice(2));
+    await llenarPresets();
+    nombrePreset.value = '';
+  });
+  const botonBajar = boton(t('Bajar'), async () => {
+    const nombre = nombrePreset.value.trim() || 'Mütrongün';
+    const blob = new Blob([JSON.stringify(empaquetar(nombre, await nodo.getState()), null, 1)], { type: 'application/json' });
+    const a = el('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${nombre.replace(/[\\/:*?"<>|]+/g, '_')}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, t('Bajar archivo'));
+  const subida = el('input');
+  subida.type = 'file';
+  subida.accept = '.json,application/json';
+  subida.style.display = 'none';
+  subida.addEventListener('change', async () => {
+    const f = subida.files && subida.files[0];
+    subida.value = '';
+    if (!f) return;
+    let d = null;
+    try {
+      d = desempaquetar(JSON.parse(await f.text()));
+    } catch {
+      d = null;
+    }
+    if (!d) return avisar(t('Ese archivo no es un preset de Mütrongün'));
+    await aplicar(d.estado);
+    nombrePreset.value = d.nombre;
+    selPreset.value = '';
+  });
+  const botonSubir = boton(t('Subir'), () => subida.click(), t('Subir archivo'));
+  filaPresets.append(selPreset, nombrePreset, ...(enLaCaja ? [botonGuardar, botonBorrar] : []), botonBajar, botonSubir, subida, avisoPreset);
+  void llenarPresets();
 
   const grafico = lienzo(536, 150);
   const marcoGrafico = el('div', 'padding:8px 10px 4px;');
@@ -307,7 +428,7 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
       sel = null;
     }
   }
-  caja.append(cabecera, marcoGrafico, paginas);
+  caja.append(cabecera, filaPresets, marcoGrafico, paginas);
   ponerCarpeta('facil');
 
   // --- el gráfico: el espectro y los tonos del tambor (en Tonos, el que se edita)
