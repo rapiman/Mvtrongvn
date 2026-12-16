@@ -233,7 +233,7 @@ class Tambor {
     v.subida = SUBIDA + static_cast<int>(fz.redondo * 110);
     {  // la del parche (la lana deja la subida más blanda), mezclada con la de la otra afinación
       const double ps = q ? (1 - mq) * P->subida + mq * q->subida : P->subida;
-      if (ps != 1.0) v.subida = static_cast<int>(v.subida * ps);
+      if (ps != 1.0) v.subida = static_cast<int>(v.subida * ps + 1e-9);  // (+1e-9: 0,7·1,5 + 0,3·1,5 no da 1,5 justo)
     }
     // LA CAÍDA DE ALTURA: el golpe estira el cuero y todo el parche parte más agudo y baja a su
     // nota. Es de todo el tambor a la vez (todos los tonos suben en la misma proporción) y crece

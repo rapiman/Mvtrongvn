@@ -184,7 +184,7 @@ export function nucleoMutrongun(datos) {
         // la del parche (la lana deja la subida más blanda), mezclada con la de la otra afinación
         const sp = P.subida ?? 1, sq = q ? q.subida ?? 1 : 1;
         const ps = q ? (1 - mq) * sp + mq * sq : sp;
-        if (ps !== 1.0) v.subida = Math.trunc(v.subida * ps);
+        if (ps !== 1.0) v.subida = Math.trunc(v.subida * ps + 1e-9); // (+1e-9, como el C++)
       }
       const caidaSt = q ? (1 - mq) * P.caidaSt + mq * q.caidaSt : P.caidaSt;
       const caidaMs = q ? (1 - mq) * P.caidaMs + mq * q.caidaMs : P.caidaMs;
