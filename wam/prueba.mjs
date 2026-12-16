@@ -72,6 +72,8 @@ caso('quinto, muchos golpes seguidos', 'quinto', Array.from({ length: 12 }, (_, 
 caso('kultrun físico: el tono que se transforma, fuerte y con tensión', 'kultrun_fisico', ['48:120@0', '48:60@0.8'], [{ cuando: 0, nota: 48, a: { intensidad: 120 / 127 } }, { cuando: 0.8, nota: 48, a: { intensidad: 60 / 127 } }], 0.5);
 caso('kultrun físico: la lana a medias (dos voces) y pelada', 'kultrun_fisico', ['48@0', '48:90@0.7'], [{ cuando: 0, nota: 48 }, { cuando: 0.7, nota: 48, a: { intensidad: 90 / 127 } }], 0.3, 2.5, { lana: 0.4 });
 caso('kultrun físico: vara pelada', 'kultrun_fisico', [], [{ cuando: 0 }], 0, 2, { lana: 0 });
+caso('el lugar: kultrun físico cerca del centro, con tensión', 'kultrun_fisico', ['48@0', '48:90@0.6'], [{ cuando: 0, nota: 48 }, { cuando: 0.6, nota: 48, a: { intensidad: 90 / 127 } }], 0.4, 2, { lugar: 0.1 });
+caso('el lugar: tumba cerca del borde', 'tumba', [], [{ cuando: 0 }], 0, 2, { lugar: 0.92 });
 caso('kultrun viejo (de adentro)', 'kultrun_viejo', [], [{ cuando: 0 }]);
 caso('bombo tipo 808 (de adentro)', 'bombo808', [], [{ cuando: 0 }]);
 // los finos (0.6.0)

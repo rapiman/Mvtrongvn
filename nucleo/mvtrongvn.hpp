@@ -81,6 +81,8 @@ struct Ajustes {
   double roceDb = 0.0;       // dB al roce (el ruido del principio)
   double roceCaida = 1.0;    // por cuánto se multiplica la caída del roce (más = más corto)
   double roceBanda = 1.0;    // por cuánto se multiplica la banda del roce (más = más agudo)
+  // dónde cae la vara (0.11.0): 0 = el centro, 1 = el borde del cuero; negativo = donde se golpeó el parche
+  double lugar = -1;
   // la lana de la vara: 1 = con lana (el parche), 0 = la vara pelada (el «_sin_lana» del tambor, si tiene)
   double lana = 1.0;
 };
@@ -148,6 +150,28 @@ struct Tension {
     }
   }
 };
+
+// J_m(x), la función de Bessel (0.11.0, el lugar del golpe): la integral de Bessel por trapecios en
+// un período entero (exacta muy rápido para un integrando periódico). Igual en `wam/nucleo.js`.
+inline double besselJ(int m, double x) {
+  const int N = 128;
+  double s = 0;
+  for (int i = 0; i < N; i++) {
+    const double tau = 2.0 * PI * i / N;
+    s += std::cos(m * tau - x * std::sin(tau));
+  }
+  return s / N;
+}
+// Cuánto cambia un tono del cuerpo al golpear en `lugar` en vez de en `ref` (con la forma del tono):
+// J_m(z·lugar) / J_m(z·ref), entre −60 dB y +6 dB (cerca de una línea sin movimiento no se dispara).
+inline double porLugar(const Tono& t, double lugar, double ref) {
+  if (t.m < 0 || lugar < 0) return 1.0;
+  const double l = lugar > 0.97 ? 0.97 : lugar;
+  const double b = std::fabs(besselJ(static_cast<int>(t.m), t.z * ref));
+  const double a = std::fabs(besselJ(static_cast<int>(t.m), t.z * l));
+  double r = a / (b > 1e-3 ? b : 1e-3);
+  return r > 2.0 ? 2.0 : (r < 0.001 ? 0.001 : r);
+}
 
 class Tambor {
  public:
@@ -243,6 +267,7 @@ class Tambor {
     v.desvio = caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
     const double tau = (caidaMs > 0.1 ? caidaMs : 0.1) * te.tiempo * (a.caidaTiempo > 0.05 ? a.caidaTiempo : 0.05) * 0.001 * fm_ / k;  // en muestras
     v.baja = std::exp(-static_cast<double>(PASO) / tau);
+    double refLugar = P->lugar;  // dónde se golpeó el parche que se está poniendo
     auto poner = [&](const Tono& t, double nivelMedido, double caida, bool esGolpe) {
       const double hz = baseT * t.razon * k * kt;
       const double octavas = std::log2(t.razon > 1 ? t.razon : 1);
@@ -270,6 +295,7 @@ class Tambor {
         if (a.golpeDb != 0) nivel *= std::pow(10.0, a.golpeDb / 20.0);
         if (a.golpeCaida != 1.0) caida *= a.golpeCaida;
       }
+      if (!esGolpe) nivel *= porLugar(t, a.lugar, refLugar);
       if (hz >= 0.45 * fm_ || nivel <= 0) return;
       Giro g{};
       g.w = 2.0 * PI * hz / fm_;
@@ -292,6 +318,7 @@ class Tambor {
     for (const auto& t : P->cuerpo) poner(t, pesoP * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : P->corte) ? ret : 1.0), t.caida * fz.cola / largo, false);
     if (q && pesoQ > 1e-6) {
       const double retQ = std::pow(10.0, (a.retumbo < 0 ? q->retumbo : a.retumbo) / 20.0);
+      refLugar = q->lugar;
       for (const auto& t : q->cuerpo) poner(t, pesoQ * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : q->corte) ? retQ : 1.0), t.caida * fz.cola / largo, false);
       for (const auto& t : q->golpe) poner(t, pesoQ * t.nivel * fz.arriba, t.caida, true);
     }

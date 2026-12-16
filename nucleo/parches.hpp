@@ -19,6 +19,11 @@ struct Tono {
   // en `subeMs` ms (constante de tiempo), aparte de la caída de todo el parche. 0 = un tono fijo.
   // En el archivo van como quinta y sexta columna, solo si el tono las usa.
   double subeSt = 0, subeMs = 0;
+  // LA FORMA DEL TONO EN EL CUERO (0.11.0, el lugar del golpe): el orden de Bessel `m` (cuántas
+  // líneas que pasan por el centro) y el cero `z` (j_mn). Con ellas, cuánto suena el tono depende de
+  // dónde cae la vara: J_m(z·r). En el archivo, séptima y octava columna (las del tono que se
+  // transforma van antes, en 0 si no se usan). m < 0 = no se sabe: el lugar no lo cambia.
+  double m = -1, z = 0;
 };
 
 // El roce del golpe: un ruido corto, filtrado entre `bajo` y `alto` Hz, que parte con `nivel` y
@@ -40,6 +45,7 @@ struct Parche {
   Ruido ruido;         // el roce del golpe
   double saturar = 0;  // dB de empuje antes de saturar (como una distorsión suave); 0 = limpio
   double subida = 1;   // por cuánto se multiplica la subida del principio (la lana: más blanda); 1 = la de siempre
+  double lugar = 0.65; // dónde se golpeó (o calculó) el parche: 0 = el centro, 1 = el borde del cuero
 };
 
 // KULTRUN (2026-11-29): un golpe de la grabación «MP_kultrumsolitario2» de JP, 2 s. Doce tonos
@@ -176,6 +182,7 @@ inline const Parche* parchePorNombre(const char* n) {
 //   cuerpo
 //   1.0000 120 0.80000 -1.2300   (razón, caída dB/s, nivel, fase) — uno por línea
 //   0.9885 48.7 0.30000 0 1.5 89  (además, si el tono se transforma: sube en semitonos y su tiempo en ms)
+//   1.5360 33.1 0.01400 0 0 0 2 5.13562  (además, su forma en el cuero: m y z, para el lugar del golpe)
 //   golpe
 //   ...
 inline bool escribirParche(const Parche& p, const std::string& ruta, const std::string& comentario = "") {
@@ -185,11 +192,13 @@ inline bool escribirParche(const Parche& p, const std::string& ruta, const std::
   std::fprintf(f, "nombre %s\nbase %.4f\nraiz %.2f\ncorte %.3f\ncaida %.3f %.2f\nretumbo %.2f\nsaturar %.2f\n", p.nombre.c_str(), p.base, p.raiz,
                p.corte, p.caidaSt, p.caidaMs, p.retumbo, p.saturar);
   if (p.subida != 1) std::fprintf(f, "subida %.2f\n", p.subida);
+  if (p.lugar != 0.65) std::fprintf(f, "lugar %.3f\n", p.lugar);
   std::fprintf(f, "ruido %.6f %.1f %.1f %.1f\n", p.ruido.nivel, p.ruido.caida, p.ruido.bajo, p.ruido.alto);
   std::fprintf(f, "cuerpo\n");
   for (const auto& t : p.cuerpo) {
     std::fprintf(f, "%.5f %.1f %.6f %.4f", t.razon, t.caida, t.nivel, t.fase);
-    if (t.subeSt != 0) std::fprintf(f, " %.3f %.1f", t.subeSt, t.subeMs);
+    if (t.subeSt != 0 || t.m >= 0) std::fprintf(f, " %.3f %.1f", t.subeSt, t.subeMs);
+    if (t.m >= 0) std::fprintf(f, " %.0f %.5f", t.m, t.z);
     std::fprintf(f, "\n");
   }
   std::fprintf(f, "golpe\n");
@@ -219,8 +228,8 @@ inline bool leerParche(const std::string& ruta, Parche& p, std::string& error) {
     if (k == "golpe") { seccion = 2; continue; }
     if (seccion) {
       Tono t;
-      const int leidos = std::sscanf(linea, "%lf %lf %lf %lf %lf %lf", &t.razon, &t.caida, &t.nivel, &t.fase, &t.subeSt, &t.subeMs);
-      if (leidos != 4 && leidos != 6) ok = false;
+      const int leidos = std::sscanf(linea, "%lf %lf %lf %lf %lf %lf %lf %lf", &t.razon, &t.caida, &t.nivel, &t.fase, &t.subeSt, &t.subeMs, &t.m, &t.z);
+      if (leidos != 4 && leidos != 6 && leidos != 8) ok = false;
       else (seccion == 1 ? p.cuerpo : p.golpe).push_back(t);
     } else if (k == "nombre") {
       std::string v = resto;
@@ -234,6 +243,7 @@ inline bool leerParche(const std::string& ruta, Parche& p, std::string& error) {
     else if (k == "retumbo") ok = std::sscanf(resto, "%lf", &p.retumbo) == 1;
     else if (k == "saturar") ok = std::sscanf(resto, "%lf", &p.saturar) == 1;
     else if (k == "subida") ok = std::sscanf(resto, "%lf", &p.subida) == 1;
+    else if (k == "lugar") ok = std::sscanf(resto, "%lf", &p.lugar) == 1;
     else if (k == "ruido") ok = std::sscanf(resto, "%lf %lf %lf %lf", &p.ruido.nivel, &p.ruido.caida, &p.ruido.bajo, &p.ruido.alto) == 4;
     else ok = false;
   }

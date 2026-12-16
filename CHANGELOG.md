@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.11.0 — 2026-12-16
+- **El lugar del golpe** (JP: «aproximada y vamos viendo»; del recorrido: «se escucha bien»). Una perilla **Lugar** en Fácil: 0 el centro, 1 el borde del cuero. Cada tono del cuerpo trae su forma en el cuero (el orden de Bessel m y el cero z = j_mn, séptima y octava columna del `.parche`) y suena según J_m(z·lugar) / J_m(z·lugar del parche), entre −60 y +6 dB. Al centro manda el «bum» redondo; hacia el borde, los tonos agudos y secos. La afinación y el retumbo no cambian. Con 0,65 (donde se calcularon o se suponen golpeados los parches: línea `lugar`) suena igual que antes. En el C++ y en el JavaScript, con la misma J_m (la integral de Bessel por trapecios); `wam/prueba.mjs` suma dos casos.
+  - Las formas las pone `laboratorio/formas.py` a todos los parches de `parches/`: es una estimación (la forma de la membrana ideal de altura más cercana; el tono que se transforma, siempre el (0,1)). Hay que correrlo después de `para_mutrongun.py`. Los de adentro (bombos tipo 808 y 909, kultrun viejo) no traen formas: la perilla no los cambia.
+  - Golpeando cerca de 0,5 el grave del kultrun se refuerza tanto que puede saturar con el volumen de partida.
+
 ## 0.10.0 — 2026-12-16
 - **Los presets** (JP: «como en Wirwir: en la caja o en un archivo» y de fábrica «todos los que se te ocurran y que hayamos logrado algo bueno»). Una fila nueva bajo los botones de las carpetas, igual que en Wirwir: la lista (de fábrica y los de la caja), el nombre, Guardar y Borrar en la caja (dentro de Pizarrita, si se puede editar la caja), y Bajar y Subir un archivo .json. Un preset es el estado entero (los parámetros y los tonos propios del editor). Nada se guarda en el navegador. Los de fábrica (`wam/presets.js`): Batería completa; el kultrun físico con lana, con la vara pelada, con media lana, aflojado y estirado; el kultrun medido, el viejo, la tumba, el quinto, el bongo 2 y el bombo tipo 808. El tambor de un preset va por su nombre de parche, no por su lugar en la lista.
 

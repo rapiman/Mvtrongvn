@@ -35,7 +35,7 @@ static bool ponerFinos(Ajustes& a, const std::string& texto) {
       {"golpeCaida", &a.golpeCaida}, {"subida", &a.subida},         {"corte", &a.corte},
       {"brillo", &a.brillo},       {"inclinacion", &a.inclinacion}, {"sensibilidad", &a.sensibilidad},
       {"saturar", &a.saturar},     {"roceDb", &a.roceDb},           {"roceCaida", &a.roceCaida},
-      {"roceBanda", &a.roceBanda}, {"lana", &a.lana}};
+      {"roceBanda", &a.roceBanda}, {"lana", &a.lana}, {"lugar", &a.lugar}};
   size_t ini = 0;
   while (ini < texto.size()) {
     size_t fin = texto.find(',', ini);

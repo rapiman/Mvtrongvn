@@ -23,6 +23,8 @@ export function nucleoMutrongun(datos) {
     { id: 'retumbo', nombre: 'Retumbo', min: -12, max: 12, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB' },
     // LA LANA (0.9.0): de la vara pelada (0) a la vara con lana (1); suena en los tambores con «_sin_lana»
     { id: 'lana', nombre: 'Lana', min: 0, max: 1, defecto: 1, paso: 0.01, dec: 2 },
+    // EL LUGAR DEL GOLPE (0.11.0): 0 = el centro, 1 = el borde del cuero; 0,65 = donde se golpearon los parches
+    { id: 'lugar', nombre: 'Lugar', min: 0, max: 1, defecto: 0.65, paso: 0.01, dec: 2 },
     { id: 'volumen', nombre: 'Volumen', min: -24, max: 6, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB' },
     // LOS FINOS (0.6.0), uno por campo de `Ajustes`; la carátula los reparte en carpetas
     { id: 'tamano', nombre: 'Tamaño', min: 0.5, max: 2, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'tamano' },
@@ -41,7 +43,7 @@ export function nucleoMutrongun(datos) {
   ];
 
   // LOS FINOS, con los valores de partida de `Ajustes` (con estos suena igual que sin ellos)
-  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1, lana: 1 };
+  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1, lana: 1, lugar: -1 };
 
   const SUBIDA = 18; // muestras
   const AHOGO = 1323; // muestras: 30 ms
@@ -49,6 +51,25 @@ export function nucleoMutrongun(datos) {
   const PASO = 16;
   const FIN_DESVIO = 0.002;
   const VOLUMEN = 0.7; // el de `Ajustes` en el C++
+
+  // J_m(x) y el lugar del golpe (como `besselJ` y `porLugar` del C++)
+  function besselJ(m, x) {
+    const N = 128;
+    let s = 0;
+    for (let i = 0; i < N; i++) {
+      const tau = (2.0 * PI * i) / N;
+      s += Math.cos(m * tau - x * Math.sin(tau));
+    }
+    return s / N;
+  }
+  function porLugar(t, lugar, ref) {
+    if (!(t.m >= 0) || !(lugar >= 0)) return 1.0;
+    const l = lugar > 0.97 ? 0.97 : lugar;
+    const b = Math.abs(besselJ(Math.trunc(t.m), t.z * ref));
+    const a = Math.abs(besselJ(Math.trunc(t.m), t.z * l));
+    const r = a / (b > 1e-3 ? b : 1e-3);
+    return r > 2.0 ? 2.0 : r < 0.001 ? 0.001 : r;
+  }
 
   // números al azar (xorshift de 32 bits, como `Azar`)
   function azar(semilla) {
@@ -191,6 +212,7 @@ export function nucleoMutrongun(datos) {
       v.desvio = caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
       const tau = ((caidaMs > 0.1 ? caidaMs : 0.1) * te.tiempo * (a.caidaTiempo > 0.05 ? a.caidaTiempo : 0.05) * 0.001 * fm) / k;
       v.baja = Math.exp(-PASO / tau);
+      let refLugar = P.lugar === undefined ? 0.65 : P.lugar; // dónde se golpeó el parche que se está poniendo
       const poner = (t, nivelMedido, caida, esGolpe) => {
         const hz = baseT * t.razon * k * kt;
         const octavas = Math.log2(t.razon > 1 ? t.razon : 1);
@@ -214,6 +236,7 @@ export function nucleoMutrongun(datos) {
           if (a.golpeDb !== 0) nivel *= Math.pow(10.0, a.golpeDb / 20.0);
           if (a.golpeCaida !== 1.0) caida *= a.golpeCaida;
         }
+        if (!esGolpe) nivel *= porLugar(t, a.lugar, refLugar);
         if (hz >= 0.45 * fm || nivel <= 0) return;
         const w = (2.0 * PI * hz) / fm;
         const r = Math.exp(-(caida * k) / (8.685889638 * fm));
@@ -230,6 +253,7 @@ export function nucleoMutrongun(datos) {
       for (const t of P.cuerpo) poner(t, pesoP * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : P.corte) ? ret : 1.0), (t.caida * fz.cola) / largo, false);
       if (q && pesoQ > 1e-6) {
         const retQ = Math.pow(10.0, (sinRet ? q.retumbo : a.retumbo) / 20.0);
+        refLugar = q.lugar === undefined ? 0.65 : q.lugar;
         for (const t of q.cuerpo) poner(t, pesoQ * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : q.corte) ? retQ : 1.0), (t.caida * fz.cola) / largo, false);
         for (const t of q.golpe) poner(t, pesoQ * t.nivel * fz.arriba, t.caida, true);
       }
