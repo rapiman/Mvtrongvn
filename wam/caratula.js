@@ -1,13 +1,9 @@
 // LA CARÁTULA DE MÜTRONGÜN (0.6.0, JP: «y los otros parámetros, los más complejos?» — «todas,
-// carpetas»). Como la de Wirwir: arriba el gráfico (el espectro y los tonos del tambor) y los
-// botones de las carpetas; abajo, una carpeta a la vez:
-//   Fácil            modo, tambor, tensión, largo, caída, retumbo, volumen
-//   Tamaño y caída   el diámetro (en cm si se sabe) y lo que dura la caída de altura
-//   Golpe            el nivel y la caída de los tonos del golpe, la subida del principio
-//   Cuerpo           el corte del retumbo, el brillo y la inclinación de las caídas
-//   Fuerza           la sensibilidad a la velocidad y el saturar
-//   Roce             el nivel, la caída y la banda del ruido del principio
-//   Tonos            el editor: cada tono del tambor se arrastra (altura y nivel) y se le cambia la caída
+// carpetas»). Como la de Wirwir: arriba los botones de las carpetas; el gráfico (el espectro y
+// los tonos del tambor) solo en Fácil y en Tonos:
+//   Fácil   modo, tambor, tensión, largo, caída de altura, retumbo, volumen
+//   Finos   en cajas: Golpe, Cuerpo, Tamaño y caída, Fuerza y Roce
+//   Tonos   el editor: cada tono del tambor se arrastra (altura y nivel) y se le cambia la caída
 //
 // Usa lo común de los plugins propios (`rapiman/wam`: controles, espectros, idiomas).
 import { v, coloresDe, numero, el, lienzo, perilla, elegidor } from '@comun/controles.js';
@@ -51,14 +47,19 @@ const AYUDAS = {
   roceBanda: 'Más: el roce más agudo.',
 };
 
+// JP: «todas esas perillas pueden vivir en la misma carpeta, en subconjuntos como cajas»: los
+// finos van juntos en «Finos», una caja por grupo.
 const CARPETAS = [
   ['facil', 'Fácil'],
-  ['tamano', 'Tamaño y caída'],
+  ['finos', 'Finos'],
+  ['tonos', 'Tonos'],
+];
+const CAJAS = [
   ['golpe', 'Golpe'],
   ['cuerpo', 'Cuerpo'],
+  ['tamano', 'Tamaño y caída'],
   ['fuerza', 'Fuerza'],
   ['roce', 'Roce'],
-  ['tonos', 'Tonos'],
 ];
 
 const copia = (x) => JSON.parse(JSON.stringify(x));
@@ -144,16 +145,36 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
     c.append(...hijos);
     return c;
   };
-  // una carpeta de finos: cada perilla con su explicación al lado
-  const hojaFinos = (k, extra) => {
-    const lista = el('div', 'display:flex;flex-direction:column;gap:2px;');
-    for (const p of PARAMS.filter((x) => x.carpeta === k)) {
-      const f = el('div', 'display:grid;grid-template-columns:90px 1fr;gap:10px;align-items:center;');
-      const ayuda = el('div', `color:${v('tinta2')};font-size:11px;`, t(AYUDAS[p.id] || ''));
-      f.append(controles[p.id].el, ayuda);
-      lista.append(f);
+  // LOS FINOS: una caja por grupo, las perillas en fila; lo que hace cada una se lee abajo al
+  // pasar el puntero (o al tomarla)
+  const POR_DEFECTO_AYUDA = 'Pasar el puntero sobre una perilla para ver qué hace.';
+  const ayudaFinos = el('div', `color:${v('tinta2')};font-size:11px;min-height:28px;margin-top:8px;`, t(POR_DEFECTO_AYUDA));
+  const hojaFinos = () => {
+    const rejilla = el('div', 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px;align-items:stretch;');
+    for (const [k, nombre] of CAJAS) {
+      const ps = PARAMS.filter((x) => x.carpeta === k);
+      const fila = el('div', `display:grid;grid-template-columns:repeat(${ps.length},minmax(0,1fr));gap:4px;align-items:start;`);
+      for (const p of ps) {
+        const e = controles[p.id].el;
+        const mostrar = () => (ayudaFinos.textContent = `${t(p.nombre)}: ${t(AYUDAS[p.id] || '')}`);
+        e.title = t(AYUDAS[p.id] || '');
+        e.addEventListener('pointerenter', mostrar);
+        e.addEventListener('focusin', mostrar);
+        e.addEventListener('pointerleave', () => (ayudaFinos.textContent = t(POR_DEFECTO_AYUDA)));
+        fila.append(e);
+      }
+      const caja = conjunto(t(nombre), fila);
+      if (k === 'roce') {
+        // el roce, a todo el ancho: al lado, qué tambores lo traen
+        caja.style.gridColumn = '1 / -1';
+        fila.style.gridTemplateColumns = `repeat(${ps.length},72px) 1fr`;
+        avisoRoce.style.marginTop = '0';
+        avisoRoce.style.alignSelf = 'center';
+        fila.append(avisoRoce);
+      }
+      rejilla.append(caja);
     }
-    return [marco(conjunto('', lista), ...(extra ? [extra] : []))];
+    return [marco(rejilla, ayudaFinos)];
   };
 
   // --- la carpeta Roce dice qué tambores traen roce
@@ -243,14 +264,13 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
       for (const p of PARAMS.filter((x) => !x.carpeta)) fila.append(controles[p.id].el);
       return [marco(conjunto('', fila))];
     },
-    tamano: () => hojaFinos('tamano'),
-    golpe: () => hojaFinos('golpe'),
-    cuerpo: () => hojaFinos('cuerpo'),
-    fuerza: () => hojaFinos('fuerza'),
-    roce: () => hojaFinos('roce', avisoRoce),
+    finos: hojaFinos,
     tonos: hojaTonos,
   };
-  const paginas = el('div', 'height:236px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;');
+  const ALTO_PAGINAS = 236;
+  const ALTO_GRAFICO = 162; // el gráfico (150) con su margen
+  const CON_GRAFICO = ['facil', 'tonos'];
+  const paginas = el('div', `height:${ALTO_PAGINAS}px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;`);
   let carpeta = 'facil';
   const botones = {};
   for (const [k, nombre] of CARPETAS) {
@@ -263,7 +283,7 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
     carpeta = k;
     if (!contenidos[k]) contenidos[k] = armar[k]();
     if (k === 'tonos') ponerNumeros();
-    if (k === 'roce') ponerAvisoRoce();
+    if (k === 'finos') ponerAvisoRoce();
     paginas.replaceChildren(...contenidos[k]);
     paginas.scrollTop = 0;
     for (const [kk, b] of Object.entries(botones)) {
@@ -271,6 +291,11 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
       b.style.background = kk === carpeta ? v('acento') : v('pantalla');
     }
     grafico.c.style.cursor = k === 'tonos' ? 'crosshair' : '';
+    // el gráfico solo donde sirve (JP: «el gráfico no debería estar en todas»): en Fácil y en Tonos;
+    // en las otras, su lugar es para la carpeta (la carátula mide lo mismo)
+    const conGrafico = CON_GRAFICO.includes(k);
+    marcoGrafico.style.display = conGrafico ? '' : 'none';
+    paginas.style.height = `${conGrafico ? ALTO_PAGINAS : ALTO_PAGINAS + ALTO_GRAFICO}px`;
   };
   // al cambiar de tambor: el tamaño en cm, el aviso del roce y, si no se está editando otro, el editor
   function alCambiarTambor() {
@@ -399,7 +424,7 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
     if (caja.isConnected) visto = true;
     else if (visto) return soltar();
     if (cuadros++ % 60 === 0) C = coloresDe(caja);
-    pintar();
+    if (CON_GRAFICO.includes(carpeta)) pintar();
     cuadro = requestAnimationFrame(bucle);
   };
   // si los parámetros cambian por otro lado (un estado, una automatización), los controles se ponen al día
