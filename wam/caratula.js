@@ -22,6 +22,8 @@ const DIAMETROS = {
   kultrun_45: 45,
   kultrun_50: 50,
   kultrun_viejo: 46,
+  kultrun_fisico: 40,
+  kultrun_fisico_sin_lana: 40,
   supertumba: 14 * 2.54,
   tumba: 12.25 * 2.54,
   conga_3_2: 11.75 * 2.54,

@@ -15,7 +15,8 @@ Estado: **0.3.2, núcleo en C++ y una herramienta de consola**. Todavía no hay 
 - `nucleo/parches.hpp` — los parches de adentro: el kultrun viejo (`kultrun_viejo`, medido de la primera grabación) y los bombos tipo 808 y 909 (de receta); y cómo se lee y escribe un `.parche`.
 - `herramientas/tocar.cpp` — toca golpes y los deja en un `.wav`.
 - `herramientas/medir.cpp` — mide un golpe grabado y deja su parche en un archivo `.parche`.
-- `parches/` — las congas, de la más grande a la más chica, los bongos y el kultrun medido (ver abajo).
+- `parches/` — las congas, de la más grande a la más chica, los bongos, el kultrun medido (ver abajo) y el kultrun físico (`kultrun_fisico*`, calculado en `laboratorio/fisico/`, con y sin lana).
+- `laboratorio/fisico/` — el modelo físico del kultrun (Python), con su `LEEME.md`.
 - `pruebas/prueba.cpp` — las pruebas del núcleo.
 - `DISENO.md` — por qué es así, qué se midió y qué falta.
 

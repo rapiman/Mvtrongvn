@@ -53,9 +53,11 @@ for (const carpeta of [PARCHES, adentro]) {
 }
 
 // La lista del modo cromático, en orden (los kultrunes, las congas de la más grande a la más chica,
-// los bongos y los bombos), y la batería desde la nota 36 (de lo más grave a lo más agudo).
-const cromatico = ['kultrun', 'kultrun_35', 'kultrun_45', 'kultrun_50', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'bombo808', 'bombo909'];
-const bateria = ['bombo808', 'bombo909', 'kultrun_50', 'kultrun_45', 'kultrun', 'kultrun_35', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3'];
+// los bongos y los bombos), y la batería desde la nota 36 (de lo más grave a lo más agudo). Los dos
+// kultrun físicos (0.7.0: una vara con lana y otra sin lana) van al final de las dos listas, para no
+// mover la nota ni el número de los que ya estaban (el estado guardado de un plugin los nombra así).
+const cromatico = ['kultrun', 'kultrun_35', 'kultrun_45', 'kultrun_50', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'bombo808', 'bombo909', 'kultrun_fisico', 'kultrun_fisico_sin_lana'];
+const bateria = ['bombo808', 'bombo909', 'kultrun_50', 'kultrun_45', 'kultrun', 'kultrun_35', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'kultrun_fisico', 'kultrun_fisico_sin_lana'];
 for (const n of [...cromatico, ...bateria]) if (!parches[n]) throw new Error(`falta el parche ${n}`);
 // (solo van los que se usan: los de la lista y sus afinaciones medidas)
 const usados = {};

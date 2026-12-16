@@ -91,6 +91,7 @@ Falta explicarlo físicamente (el empuje de la vara, la resonancia del coligüe)
   - `aflojado_lab.py`: la receta 3l.
 - **Golpe y roce:** `golpe_medido.py`, `roce_medido.py`.
 - **Lana, cuerpo y ritmos:** `lana_cuerpo.py`.
+- **Los parches de Mütrongün:** `para_mutrongun.py` escribe en `parches/` los dos kultrun físicos (con lana y sin lana) con su aflojado y su estirado (0.7.0).
 - **Comparar:** `comparar_real.py`, `labutil.py`.
 - **Versiones anteriores:** `v5.py`, `ajuste*.py`, `generar*.py`, `humedo.py`, `rigidez.py`, `tres*.py`. De los parches de cada versión queda solo `fisico_kultrun_v12_lana_blanda.parche` (la 1n, base del normal); los demás se rehacen con `v6.py`.
 

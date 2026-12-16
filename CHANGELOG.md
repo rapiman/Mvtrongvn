@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.7.0 — 2026-12-16
+- **El kultrun físico** (JP: «dale pasemolo»). Dos tambores nuevos, calculados con el modelo físico de `laboratorio/fisico/` en vez de medidos: **Kultrun físico, con lana** y **Kultrun físico, sin lana**, uno por vara (el kultrun se toca de a dos varas, una con lana y otra sin lana). Cada uno trae su aflojado y su estirado, así que la perilla de tensión los mezcla igual que en el kultrun medido. Van al final de la lista del modo cromático y de la batería (notas 53 y 54), para no mover los que ya estaban.
+  - Con lana: la receta con cuerpo (el aire del cuenco empujando un 35 %, el modo que bombea en 120 Hz y apagándose rápido; el golpe medido sin sus tonos bajo 150 Hz). JP: «me gusta».
+  - Sin lana: el mismo cuero, la vara sin lana (casi un punto, contacto de 1,6 ms) y el golpe medido de la grabación sin lana, llevado a la nota de este cuero.
+  - Estirado: solo cambia la tensión (908 N/m, 141,9 Hz; el real, 143 Hz). Aflojado: la «3l» del laboratorio llevada a parche, con la caída de altura en 2,4 semitonos y 60 ms (el tono baja de 84 a 66 Hz, como en el real).
+  - Los rehace `laboratorio/fisico/para_mutrongun.py`. El efecto de cercanía del micrófono, que se usó para comparar con la grabación, no va en el parche.
+- **La carátula: los finos juntos en «Finos»**, en cajas (Golpe, Cuerpo, Tamaño y caída, Fuerza, Roce), con lo que hace cada perilla abajo al pasar el puntero; el gráfico, solo en Fácil y en Tonos.
+
 ## 0.6.0 — 2026-12-01
 - **Los finos** (JP: «y los otros parámetros, los más complejos?» — «todas, carpetas»). Trece campos nuevos en `Ajustes`, en el C++ y en el JavaScript, con valores de partida que dejan el sonido exactamente igual: **tamaño** (el diámetro: más grave y más lento), **duración de la caída** de altura; del **golpe**, su nivel, su caída y la **subida** del principio; del **cuerpo**, el **corte** del retumbo (una razón; 0 = la del parche), el **brillo** (dB por octava) y la **inclinación** de las caídas; de la **fuerza**, la **sensibilidad** a la velocidad (alrededor del 100) y el **saturar**; del **roce**, su nivel, su caída y su banda. En `tocar`: `--fino tamano=1.2,brillo=-3,…`. `wam/prueba.mjs` suma cuatro casos con los finos (todos bajo −100 dB).
 - Los parches medidos traen `corte 99` (sin retumbo): por eso la perilla de retumbo no movía nada en ellos. Con el corte en 1,3, el retumbo mueve los tonos de arriba de la nota.
