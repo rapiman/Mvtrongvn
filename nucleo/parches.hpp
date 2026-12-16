@@ -39,6 +39,7 @@ struct Parche {
   double retumbo = 0;  // dB que se suman, por defecto, a los tonos del cuerpo sobre el corte
   Ruido ruido;         // el roce del golpe
   double saturar = 0;  // dB de empuje antes de saturar (como una distorsión suave); 0 = limpio
+  double subida = 1;   // por cuánto se multiplica la subida del principio (la lana: más blanda); 1 = la de siempre
 };
 
 // KULTRUN (2026-11-29): un golpe de la grabación «MP_kultrumsolitario2» de JP, 2 s. Doce tonos
@@ -170,6 +171,7 @@ inline const Parche* parchePorNombre(const char* n) {
 //   caida 0.25 20          (semitonos y ms de la caída de altura)
 //   retumbo 0              (dB)
 //   saturar 0              (dB)
+//   subida 1.5             (opcional: la subida del principio, más blanda con lana)
 //   ruido 0.01 900 300 2500   (nivel, dB/s, Hz bajo, Hz alto)
 //   cuerpo
 //   1.0000 120 0.80000 -1.2300   (razón, caída dB/s, nivel, fase) — uno por línea
@@ -182,6 +184,7 @@ inline bool escribirParche(const Parche& p, const std::string& ruta, const std::
   std::fprintf(f, "# Mütrongün — parche%s%s\n", comentario.empty() ? "" : ": ", comentario.c_str());
   std::fprintf(f, "nombre %s\nbase %.4f\nraiz %.2f\ncorte %.3f\ncaida %.3f %.2f\nretumbo %.2f\nsaturar %.2f\n", p.nombre.c_str(), p.base, p.raiz,
                p.corte, p.caidaSt, p.caidaMs, p.retumbo, p.saturar);
+  if (p.subida != 1) std::fprintf(f, "subida %.2f\n", p.subida);
   std::fprintf(f, "ruido %.6f %.1f %.1f %.1f\n", p.ruido.nivel, p.ruido.caida, p.ruido.bajo, p.ruido.alto);
   std::fprintf(f, "cuerpo\n");
   for (const auto& t : p.cuerpo) {
@@ -230,6 +233,7 @@ inline bool leerParche(const std::string& ruta, Parche& p, std::string& error) {
     else if (k == "caida") ok = std::sscanf(resto, "%lf %lf", &p.caidaSt, &p.caidaMs) == 2;
     else if (k == "retumbo") ok = std::sscanf(resto, "%lf", &p.retumbo) == 1;
     else if (k == "saturar") ok = std::sscanf(resto, "%lf", &p.saturar) == 1;
+    else if (k == "subida") ok = std::sscanf(resto, "%lf", &p.subida) == 1;
     else if (k == "ruido") ok = std::sscanf(resto, "%lf %lf %lf %lf", &p.ruido.nivel, &p.ruido.caida, &p.ruido.bajo, &p.ruido.alto) == 4;
     else ok = false;
   }

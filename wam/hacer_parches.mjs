@@ -42,6 +42,7 @@ function leer(ruta) {
       else if (clave === 'caida') [p.caidaSt, p.caidaMs] = n;
       else if (clave === 'retumbo') p.retumbo = n[0];
       else if (clave === 'saturar') p.saturar = n[0];
+      else if (clave === 'subida') p.subida = n[0];
       else if (clave === 'ruido') p.ruido = { nivel: n[0], caida: n[1], bajo: n[2], alto: n[3] };
       else mal();
     });

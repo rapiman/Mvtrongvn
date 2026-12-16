@@ -165,6 +165,12 @@ export function nucleoMutrongun(datos) {
         v.azar = azar(2463534242 + Math.trunc(voces.length * 7919 + nota * 104729));
       }
       v.subida = SUBIDA + Math.trunc(fz.redondo * 110);
+      {
+        // la del parche (la lana deja la subida más blanda), mezclada con la de la otra afinación
+        const sp = P.subida ?? 1, sq = q ? q.subida ?? 1 : 1;
+        const ps = q ? (1 - mq) * sp + mq * sq : sp;
+        if (ps !== 1.0) v.subida = Math.trunc(v.subida * ps);
+      }
       const caidaSt = q ? (1 - mq) * P.caidaSt + mq * q.caidaSt : P.caidaSt;
       const caidaMs = q ? (1 - mq) * P.caidaMs + mq * q.caidaMs : P.caidaMs;
       v.desvio = caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;

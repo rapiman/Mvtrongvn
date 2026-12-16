@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.8.1 — 2026-12-16
+- **El kultrun físico suena «paum» y no «taan»** (JP: «el real suena más paum pum y el modelo taan dan»; de esta versión: «está bueno»). Medido por bandas contra la grabación real, en el normal y el estirado:
+  - el cuero apaga antes sus tonos agudos: sobre 1 kHz, los del cuerpo caen 1,6 veces más rápido (seguían sonando 8 a 10 dB de más);
+  - con lana, el golpe vuelve a tener su «tum» (los tonos del golpe medido bajo 150 Hz, que 0.7.0 había sacado: JP, «suena como si no tuviera lana»), menos clic (los tonos del golpe sobre 1 kHz, −5 dB) y más «u» (250 a 500 Hz, +4 dB), y sube más blando;
+  - el grave se sostiene más (`FUGA01` 0.43: pierde 38 dB/s): el cuerpo caía 5 dB de más después del golpe y sonaba débil (JP: «suena muy despacio»).
+  El error medio por banda y tramo contra la real bajó de 4,2 a 2,2 dB. Son ajustes de oído y de medición (`paum()` en `laboratorio/fisico/para_mutrongun.py`), no salen del modelo.
+- **La subida del parche**: una línea `subida` opcional en el `.parche` (por cuánto se multiplica la subida del principio; la lana la deja más blanda). En el C++ y en el JavaScript, mezclada con la de la otra afinación; sin la línea, todo suena igual.
+
 ## 0.8.0 — 2026-12-16
 - **El tono que se transforma** (JP: «el golpe hace un tono grave que se va convirtiendo en otra cosa según la forma del cuenco o si es abierto o cerrado, así debería ser»). Un tono del cuerpo puede partir más arriba y bajar a su altura con su propio tiempo, aparte de la caída de todo el parche. En el `.parche` van como quinta y sexta columna (`sube` en semitonos y su tiempo en ms), solo en los tonos que lo usan; crece con la fuerza del golpe como la caída del parche y es más rápido en un tambor más chico. En el C++ y en el JavaScript; los parches sin esas columnas suenan exactamente igual. `wam/prueba.mjs` suma un caso (−113 dB).
 - **El kultrun físico, con retumbo** (JP: «falta que retumbe, la real lo hace»). En la real el grave parte en ~145 Hz y baja a 128 Hz en ~300 ms sin apagarse. El modelo tenía el modo que bombea, el (0,1), en 120 Hz, al lado del (1,1) de 128: batían, se cancelaban y el grave caía 10 dB en 35 ms (en la real, en 230 ms). Ahora el aire del cuenco lo deja en 127 Hz (`RESORTE_AIRE` 0.4), escapa menos aire por el amarre (`FUGA01` 0.55) y el (0,1) se transforma: sube 1,5 semitonos (ajustado a la real) y baja en la mitad de lo que tarda en apagarse (eso sale del modelo: el corrimiento va con la amplitud al cuadrado). En el normal y el estirado, con lana y sin lana; el aflojado queda como estaba. JP: «en general quedó muy muy cerca». Lo que falta está en la pegada (JP: «suena más seco»): el golpe, no el tono.
