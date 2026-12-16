@@ -2,7 +2,7 @@
 # tambores físicos, uno por vara, cada uno con sus dos afinaciones (el núcleo las mezcla con la
 # Tensión, como las del kultrun medido):
 #   kultrun_fisico            con lana: la receta con cuerpo (RESORTE_AIRE 0.4, FUGA01 0.55, el (0,1) que se transforma)
-#   kultrun_fisico_sin_lana   sin lana: el mismo cuero, la vara sin lana y su golpe medido
+#   kultrun_fisico_sin_lana   la vara pelada: el mismo parche con lana, con lo que cambia la vara (pelar(), 0.9.1)
 #   ..._estirado              lo mismo con la tensión del estirado (908 N/m)
 #   ..._aflojado              la 3l llevada a parche: los modos del aflojado (σ 0.45, LCUERO 150) con la
 #                             fuga del modo que bombea ×3; la caída de altura (el estirón) va en
@@ -12,6 +12,7 @@
 import os, re
 import golpe_medido as GM
 from lana_cuerpo import v6, medido, LAB
+import lana_cuerpo as LC
 DESTINO = os.path.join(LAB, '..', '..', 'parches')
 # 2026-12-16 (0.8.0): el aire del cuenco deja el (0,1) en 127 Hz, como en la real (con 0.35 quedaba en
 # 120 y batía con el (1,1) de 128: se cancelaban y el grave se apagaba a los 35 ms); escapa menos aire
@@ -50,17 +51,39 @@ def paum(txt, lana):
         return '\n'.join(out)
     if lana: cab = cab.rstrip('\n') + f'\nsubida {LANA_SUBIDA:.2f}\n'
     return cab + 'cuerpo\n' + seccion(cuerpo, False) + '\ngolpe\n' + seccion(golpe, True) + '\n'
-# LA VARA PELADA EN LA PERILLA DE LANA (0.9.0): sola sonaba 5 dB más fuerte que con lana y pasaba de 1
-# (saturaba) con el volumen de partida; se baja a 3/4 (sigue más fuerte que con lana, como la madera).
-PELADA_NIVEL = 0.75
-def escalar(txt, k):
-    cab, resto = txt.split('cuerpo\n', 1); cuerpo, golpe = resto.split('golpe\n', 1)
-    def sec(x):
+# LA VARA PELADA (0.9.1). Es EL MISMO tambor (JP: «no debería cambiar el tono del retumbo ni nada de
+# eso, sino sonar más seco y más a cuero, versus la lana que regala un golpe grave»): sale del parche con
+# lana de la misma afinación, y solo cambia lo que hace la vara:
+#   - toca el cuero menos rato (1,6 ms y no 2,5): cuerpo y golpe por lo que deja pasar ese contacto;
+#   - sin lo de la lana: sin el «tum» (los tonos del golpe bajo 150 Hz), sin la «u», sin el «menos clic»
+#     y sin la subida blanda;
+#   - el chasquido de la madera, que se apaga enseguida (JP: con los agudos sonando, «suena a una caja con
+#     resortes, ese es un cuero»): los tonos del golpe sobre 500 Hz se apagan el doble de rápido y los de
+#     sobre 2 kHz parten 6 dB más fuertes. Contra la grabación sin lana, el error medio por banda y
+#     tramo bajó de 6,1 a 3,3 dB. JP: «está súper».
+# (El aflojado: su contacto con lana es de 0,8 ms y el pelado, de 0,5 ms.)
+# (La receta de antes, con la grabación sin lana tal cual y el cuero a 735 N/m, era otro tambor.)
+PELADA_CONTACTO = 0.0016
+def pelar(con, lana_ajustada=True, tau_con=0.0025, tau_pelada=PELADA_CONTACTO):
+    cab, resto = con.split('cuerpo\n', 1); cuerpo, golpe = resto.split('golpe\n', 1)
+    bf = GM.base(con)
+    cab = '\n'.join(l for l in cab.split('\n') if not l.startswith('subida')).rstrip('\n') + '\n'
+    cab = re.sub(r'^nombre (.*)$', lambda m: 'nombre ' + m.group(1).replace(', con lana', '') .replace('Kultrun físico', 'Kultrun físico, vara pelada', 1), cab, count=1, flags=re.M)
+    def seccion(sec, es_golpe):
         out = []
-        for l in x.strip().split('\n'):
-            p = l.split(); p[2] = f'{float(p[2]) * k:.6f}'; out.append(' '.join(p))
+        for l in sec.strip().split('\n'):
+            p = l.split(); hz = float(p[0]) * bf; c = float(p[1])
+            a = float(p[2]) * LC.contacto(hz, tau_pelada) / LC.contacto(hz, tau_con)
+            if es_golpe:
+                if hz < 150: continue                                  # el «tum» es de la lana
+                if lana_ajustada:
+                    if hz >= 1000: a /= 10 ** (LANA_CLIC_DB / 20)
+                    elif 250 <= hz < 500: a /= 10 ** (LANA_U_DB / 20)
+                if hz >= 500: c *= 2.0                                 # el chasquido se apaga enseguida
+                if hz >= 2000: a *= 10 ** (6 / 20)
+            p[1] = f'{c:.1f}'; p[2] = f'{a:.6f}'; out.append(' '.join(p))
         return '\n'.join(out)
-    return cab + 'cuerpo\n' + sec(cuerpo) + '\ngolpe\n' + sec(golpe) + '\n'
+    return cab + 'cuerpo\n' + seccion(cuerpo, False) + '\ngolpe\n' + seccion(golpe, True) + '\n'
 def transformar(txt, sube=SUBE01):
     """Pone la quinta y sexta columna (sube, ms) al (0,1): el tono del cuerpo bajo 1,3 que no va en par."""
     cab, resto = txt.split('cuerpo\n', 1); cuerpo, golpe = resto.split('golpe\n', 1)
@@ -82,24 +105,20 @@ def corrido(mt, base_nueva):
     """El golpe sin lana medido (nota 125 Hz) corrido a la nota de otro cuero."""
     return GM.base(mt) * base_nueva / 125.0
 def recetas():
-    sl = medido('sinlana')
     # normal
     con = v6(0.19, 0.13, 0.0025, CABEZA=0.03, **CUERPO)
     yield 'kultrun_fisico', paum(transformar(poner_cabeza(GM.poner(con, medido('normal'))[0], 'Kultrun físico', 48, nota='Normal con cuerpo, vara con lana.')), True)
-    sin = v6(0.19, 0.13, 0.0016, CABEZA=0.0, TFIJA=735, **CUERPO)
-    yield 'kultrun_fisico_sin_lana', paum(transformar(poner_cabeza(GM.poner(sin, sl, corrido(sl, GM.base(sin)))[0], 'Kultrun físico, sin lana', 48, nota='Normal con cuerpo, vara sin lana.')), False)
     # estirado
     con = v6(0.19, 0.13, 0.0025, CABEZA=0.03, TFIJA=908.4, **CUERPO)
     yield 'kultrun_fisico_estirado', paum(transformar(poner_cabeza(GM.poner(con, medido('estirado'))[0], 'Kultrun físico, con lana, estirado', 50, caida=(1, 45), nota='Estirado (908 N/m), vara con lana.')), True)
-    sin = v6(0.19, 0.13, 0.0016, CABEZA=0.0, TFIJA=908.4, **CUERPO)
-    yield 'kultrun_fisico_sin_lana_estirado', paum(transformar(poner_cabeza(GM.poner(sin, sl, corrido(sl, GM.base(sin)))[0], 'Kultrun físico, sin lana, estirado', 50, caida=(1, 45), nota='Estirado (908 N/m), vara sin lana.')), False)
     # aflojado
     afl = dict(F11=65.5, LCUERO=150, FUGA01=3)
     con = v6(0.45, 0.15, 0.0008, **afl)
     yield 'kultrun_fisico_aflojado', poner_cabeza(GM.poner(con, medido('aflojado'))[0], 'Kultrun físico, con lana, aflojado', 36, caida=(2.4, 60), nota='Aflojado (la 3l como parche), vara con lana.')
-    sin = v6(0.45, 0.15, 0.0005, **afl)
-    yield 'kultrun_fisico_sin_lana_aflojado', poner_cabeza(GM.poner(sin, sl, corrido(sl, GM.base(sin)))[0], 'Kultrun físico, sin lana, aflojado', 36, caida=(2.4, 60), nota='Aflojado (la 3l como parche), vara sin lana.')
 if __name__ == '__main__':
-    for nom, txt in recetas():
-        if '_sin_lana' in nom: txt = escalar(txt, PELADA_NIVEL)
+    todos = dict(recetas())
+    for nom in ['kultrun_fisico', 'kultrun_fisico_estirado', 'kultrun_fisico_aflojado']:
+        todos[nom.replace('kultrun_fisico', 'kultrun_fisico_sin_lana')] = pelar(todos[nom], lana_ajustada=(nom != 'kultrun_fisico_aflojado'),
+                                                                                 **({'tau_con': 0.0008, 'tau_pelada': 0.0005} if nom == 'kultrun_fisico_aflojado' else {}))
+    for nom, txt in todos.items():
         open(os.path.join(DESTINO, nom + '.parche'), 'w').write(txt); print(nom, 'base', GM.base(txt))
