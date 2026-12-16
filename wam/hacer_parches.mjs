@@ -59,14 +59,14 @@ for (const carpeta of [PARCHES, adentro]) {
 // los bongos y los bombos), y la batería desde la nota 36 (de lo más grave a lo más agudo). Los dos
 // kultrun físicos (0.7.0: una vara con lana y otra sin lana) van al final de las dos listas, para no
 // mover la nota ni el número de los que ya estaban (el estado guardado de un plugin los nombra así).
-const cromatico = ['kultrun', 'kultrun_35', 'kultrun_45', 'kultrun_50', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'bombo808', 'bombo909', 'kultrun_fisico', 'kultrun_fisico_sin_lana'];
-const bateria = ['bombo808', 'bombo909', 'kultrun_50', 'kultrun_45', 'kultrun', 'kultrun_35', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'kultrun_fisico', 'kultrun_fisico_sin_lana'];
+const cromatico = ['kultrun', 'kultrun_35', 'kultrun_45', 'kultrun_50', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'bombo808', 'bombo909', 'kultrun_fisico'];
+const bateria = ['bombo808', 'bombo909', 'kultrun_50', 'kultrun_45', 'kultrun', 'kultrun_35', 'kultrun_viejo', 'supertumba', 'tumba', 'tumba_larga_1', 'conga_3_2', 'quinto', 'requinto', 'ricardo', 'bongo_1', 'bongo_2', 'bongo_3', 'kultrun_fisico'];
 for (const n of [...cromatico, ...bateria]) if (!parches[n]) throw new Error(`falta el parche ${n}`);
-// (solo van los que se usan: los de la lista y sus afinaciones medidas)
+// (solo van los que se usan: los de la lista, sus afinaciones medidas y su vara pelada con las suyas)
 const usados = {};
 for (const n of cromatico) {
   usados[n] = parches[n];
-  for (const x of ['_aflojado', '_estirado']) if (parches[n + x]) usados[n + x] = parches[n + x];
+  for (const x of ['_aflojado', '_estirado', '_sin_lana', '_sin_lana_aflojado', '_sin_lana_estirado']) if (parches[n + x]) usados[n + x] = parches[n + x];
 }
 
 const datos = { parches: usados, cromatico, bateria, baseBateria: 36 };

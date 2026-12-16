@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.9.0 — 2026-12-16
+- **La perilla de Lana** (JP: «dale con perilla de lana, o vara pelada»). Va de 0 (la vara pelada) a 1 (la vara con lana) y suena en los tambores que traen su vara pelada (`<nombre>_sin_lana.parche`, con sus afinaciones): por ahora, el kultrun físico. El golpe es una mezcla de los dos juegos de parches, cada uno en su voz, de la misma potencia (como la tensión); con 1, o en un tambor sin vara pelada, suena como siempre. En `Ajustes` (`lana`), en `tocar` (`--fino lana=0.5`) y en la carátula, en Fácil. `wam/prueba.mjs` suma dos casos (lana 0,4 con tensión, y vara pelada).
+- **El kultrun físico, uno solo** (JP: «uno solo»): «Kultrun físico» en la lista y en la batería (nota 53); el «sin lana» se toca con la perilla y deja de estar aparte (la nota 54 de la batería queda libre). La vara pelada se baja a 3/4 (`PELADA_NIVEL`): sola sonaba 5 dB más fuerte que con lana y saturaba con el volumen de partida.
+
 ## 0.8.1 — 2026-12-16
 - **El kultrun físico suena «paum» y no «taan»** (JP: «el real suena más paum pum y el modelo taan dan»; de esta versión: «está bueno»). Medido por bandas contra la grabación real, en el normal y el estirado:
   - el cuero apaga antes sus tonos agudos: sobre 1 kHz, los del cuerpo caen 1,6 veces más rápido (seguían sonando 8 a 10 dB de más);

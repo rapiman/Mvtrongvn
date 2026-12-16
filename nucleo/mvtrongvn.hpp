@@ -81,6 +81,8 @@ struct Ajustes {
   double roceDb = 0.0;       // dB al roce (el ruido del principio)
   double roceCaida = 1.0;    // por cuánto se multiplica la caída del roce (más = más corto)
   double roceBanda = 1.0;    // por cuánto se multiplica la banda del roce (más = más agudo)
+  // la lana de la vara: 1 = con lana (el parche), 0 = la vara pelada (el «_sin_lana» del tambor, si tiene)
+  double lana = 1.0;
 };
 
 // Lo que hace la tensión, sacado del kultrun de JP (la buscada queda en 127 Hz):
@@ -161,10 +163,29 @@ class Tambor {
     estirado_ = estirado;
   }
 
+  // El mismo tambor tocado con la vara pelada, sin lana (puede faltar), con sus afinaciones.
+  void ponerPelado(const Parche* pelado, const Parche* flojo = nullptr, const Parche* estirado = nullptr) {
+    pelado_ = pelado;
+    peladoFlojo_ = flojo;
+    peladoEstirado_ = estirado;
+  }
+
   // Un golpe en una nota MIDI (puede llevar decimales). Un golpe nuevo NO corta al anterior
   // (2026-11-29, JP: «suena muy duro el golpe en el ritmo»): el parche sigue sonando y el golpe se
   // suma encima, como en un tambor de verdad. Solo si se juntan demasiados se apaga el más viejo.
+  // LA LANA (0.9.0, JP: «dale con perilla de lana, o vara pelada»): con el juego de la vara pelada
+  // (ponerPelado), el golpe es una mezcla de los dos juegos —con lana y pelada—, cada uno en su voz,
+  // de la misma potencia (como la tensión). Con lana 1, o sin juego pelado, es el golpe de siempre.
   void golpear(double nota, const Ajustes& a = Ajustes()) {
+    const double l = a.lana < 0 ? 0 : (a.lana > 1 ? 1 : a.lana);
+    if (!pelado_ || l >= 1) { golpearParche(p_, flojo_, estirado_, nota, a, 1.0); return; }
+    const double conLana = std::sin(l * PI / 2), pelada = std::cos(l * PI / 2);
+    if (conLana > 1e-6) golpearParche(p_, flojo_, estirado_, nota, a, conLana);
+    golpearParche(pelado_, peladoFlojo_, peladoEstirado_, nota, a, pelada);
+  }
+
+  // Un golpe de UN juego de parches (el parche y sus afinaciones), con su volumen por `peso`.
+  void golpearParche(const Parche* P, const Parche* fl, const Parche* es, double nota, const Ajustes& a, double peso) {
     int vivas = 0;
     for (const auto& v : voces_)
       if (v.ahogo == 0) vivas++;
@@ -178,47 +199,47 @@ class Tambor {
     Voz v;
     v.nota = nota;
     // el tambor entero, más chico o más grande (por la nota y por el tamaño)
-    const double k = std::pow(2.0, (nota - p_->raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
+    const double k = std::pow(2.0, (nota - P->raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
     // LA TENSIÓN. Con la otra afinación medida (q), el golpe es una mezcla de los dos parches, los dos
     // llevados a la misma nota (entre medio de las dos, en semitonos): con 0 es solo el parche, con
     // -1 o 1 solo el medido. Sin ella, se estima (struct Tension).
     const double tt = a.tension < -1 ? -1 : (a.tension > 1 ? 1 : a.tension);
-    const Parche* q = tt < 0 ? flojo_ : (tt > 0 ? estirado_ : nullptr);
+    const Parche* q = tt < 0 ? fl : (tt > 0 ? es : nullptr);
     const double mq = q ? std::fabs(tt) : 0;  // cuánto del medido
     const Tension te(q ? 0.0 : tt);  // el mismo tambor, más flojo o más estirado: solo la altura, no las caídas
     const double kt = std::pow(2.0, te.semitonos / 12.0);
-    const double baseT = q ? std::pow(p_->base, 1.0 - mq) * std::pow(q->base, mq) : p_->base;
+    const double baseT = q ? std::pow(P->base, 1.0 - mq) * std::pow(q->base, mq) : P->base;
     const double pesoP = std::cos(mq * PI / 2), pesoQ = std::sin(mq * PI / 2);  // (misma potencia)
-    const double ret = std::pow(10.0, (a.retumbo < 0 ? p_->retumbo : a.retumbo) / 20.0);
+    const double ret = std::pow(10.0, (a.retumbo < 0 ? P->retumbo : a.retumbo) / 20.0);
     const double largo = a.largo > 0.05 ? a.largo : 0.05;
     const Fuerza fz(a.intensidad, a.sensibilidad);
     const double fuerza = fz.r;  // 1 = el golpe medido
     // la fuerza mueve el nivel del cuerpo y, encima, los tonos del golpe
     // (el volumen se pone a la salida, después de saturar: así no cambia el sonido)
     const double nivelTodo = fz.cuerpo;
-    v.volumen = a.volumen;
-    const double saturar = p_->saturar + a.saturar;
+    v.volumen = a.volumen * peso;
+    const double saturar = P->saturar + a.saturar;
     v.empuje = std::pow(10.0, saturar / 20.0);
     v.saturar = saturar > 0.01;
     // EL ROCE: un ruido corto filtrado; también crece con la fuerza y se achica con el tambor
-    if (p_->ruido.nivel > 0 && fuerza > 0) {
-      v.ruido = p_->ruido.nivel * nivelTodo * fuerza * pesoP;
+    if (P->ruido.nivel > 0 && fuerza > 0) {
+      v.ruido = P->ruido.nivel * nivelTodo * fuerza * pesoP;
       if (a.roceDb != 0) v.ruido *= std::pow(10.0, a.roceDb / 20.0);
-      v.ruidoBaja = std::exp(-(p_->ruido.caida * a.roceCaida * k) / (8.685889638 * fm_));
-      v.filtro.poner(p_->ruido.bajo * a.roceBanda * k, p_->ruido.alto * a.roceBanda * k, fm_);
+      v.ruidoBaja = std::exp(-(P->ruido.caida * a.roceCaida * k) / (8.685889638 * fm_));
+      v.filtro.poner(P->ruido.bajo * a.roceBanda * k, P->ruido.alto * a.roceBanda * k, fm_);
       v.azar.s = 2463534242u + static_cast<uint32_t>(voces_.size() * 7919 + nota * 104729);
     }
     // (un golpe suave toca el cuero más rato: excita menos los tonos de arriba y parte menos de golpe)
     v.subida = SUBIDA + static_cast<int>(fz.redondo * 110);
     {  // la del parche (la lana deja la subida más blanda), mezclada con la de la otra afinación
-      const double ps = q ? (1 - mq) * p_->subida + mq * q->subida : p_->subida;
+      const double ps = q ? (1 - mq) * P->subida + mq * q->subida : P->subida;
       if (ps != 1.0) v.subida = static_cast<int>(v.subida * ps);
     }
     // LA CAÍDA DE ALTURA: el golpe estira el cuero y todo el parche parte más agudo y baja a su
     // nota. Es de todo el tambor a la vez (todos los tonos suben en la misma proporción) y crece
     // con la fuerza del golpe (medido: nada en los suaves, ~2,4 veces la del golpe medio en los fuertes).
-    const double caidaSt = q ? (1 - mq) * p_->caidaSt + mq * q->caidaSt : p_->caidaSt;
-    const double caidaMs = q ? (1 - mq) * p_->caidaMs + mq * q->caidaMs : p_->caidaMs;
+    const double caidaSt = q ? (1 - mq) * P->caidaSt + mq * q->caidaSt : P->caidaSt;
+    const double caidaMs = q ? (1 - mq) * P->caidaMs + mq * q->caidaMs : P->caidaMs;
     v.desvio = caidaSt * te.caida * (a.caida > 0 ? a.caida : 0) * fz.caida;
     const double tau = (caidaMs > 0.1 ? caidaMs : 0.1) * te.tiempo * (a.caidaTiempo > 0.05 ? a.caidaTiempo : 0.05) * 0.001 * fm_ / k;  // en muestras
     v.baja = std::exp(-static_cast<double>(PASO) / tau);
@@ -268,7 +289,7 @@ class Tambor {
       g.y = nivelTodo * nivel * std::sin(t.fase);
       v.giros.push_back(g);
     };
-    for (const auto& t : p_->cuerpo) poner(t, pesoP * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : p_->corte) ? ret : 1.0), t.caida * fz.cola / largo, false);
+    for (const auto& t : P->cuerpo) poner(t, pesoP * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : P->corte) ? ret : 1.0), t.caida * fz.cola / largo, false);
     if (q && pesoQ > 1e-6) {
       const double retQ = std::pow(10.0, (a.retumbo < 0 ? q->retumbo : a.retumbo) / 20.0);
       for (const auto& t : q->cuerpo) poner(t, pesoQ * t.nivel * (t.razon >= (a.corte > 0 ? a.corte : q->corte) ? retQ : 1.0), t.caida * fz.cola / largo, false);
@@ -278,7 +299,7 @@ class Tambor {
     // cuero»), no a cartón: más fuerte arriba (hasta 3 dB por octava, 9 dB como mucho), más corto y
     // con la subida del principio más rápida. Vale para el aflojado y para el estirado.
     const double duro = te.flojo + te.brillo;  // (solo uno de los dos no es cero)
-    for (const auto& t : p_->golpe) {
+    for (const auto& t : P->golpe) {
       double nivel = pesoP * t.nivel * fz.arriba, caida = t.caida;
       if (duro > 0) {
         const double db = 2.0 * duro + 3.0 * duro * std::log2(t.razon > 1 ? t.razon : 1);
@@ -383,6 +404,9 @@ class Tambor {
   const Parche* p_;
   const Parche* flojo_ = nullptr;
   const Parche* estirado_ = nullptr;
+  const Parche* pelado_ = nullptr;
+  const Parche* peladoFlojo_ = nullptr;
+  const Parche* peladoEstirado_ = nullptr;
   std::vector<Voz> voces_;
 };
 

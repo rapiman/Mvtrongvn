@@ -35,7 +35,7 @@ static bool ponerFinos(Ajustes& a, const std::string& texto) {
       {"golpeCaida", &a.golpeCaida}, {"subida", &a.subida},         {"corte", &a.corte},
       {"brillo", &a.brillo},       {"inclinacion", &a.inclinacion}, {"sensibilidad", &a.sensibilidad},
       {"saturar", &a.saturar},     {"roceDb", &a.roceDb},           {"roceCaida", &a.roceCaida},
-      {"roceBanda", &a.roceBanda}};
+      {"roceBanda", &a.roceBanda}, {"lana", &a.lana}};
   size_t ini = 0;
   while (ini < texto.size()) {
     size_t fin = texto.find(',', ini);
@@ -129,6 +129,13 @@ int main(int argc, char** argv) {
   const bool hayFlojo = leerParche("parches/" + nombre + "_aflojado.parche", flojo, e2);
   const bool hayEstirado = leerParche("parches/" + nombre + "_estirado.parche", estirado, e2);
   t.ponerTensiones(hayFlojo ? &flojo : nullptr, hayEstirado ? &estirado : nullptr);
+  // y la vara pelada, si el tambor la tiene: parches/<nombre>_sin_lana.parche (con sus afinaciones)
+  Parche pelado, peladoFlojo, peladoEstirado;
+  if (leerParche("parches/" + nombre + "_sin_lana.parche", pelado, e2)) {
+    const bool f = leerParche("parches/" + nombre + "_sin_lana_aflojado.parche", peladoFlojo, e2);
+    const bool e = leerParche("parches/" + nombre + "_sin_lana_estirado.parche", peladoEstirado, e2);
+    t.ponerPelado(&pelado, f ? &peladoFlojo : nullptr, e ? &peladoEstirado : nullptr);
+  }
   const int BLOQUE = 128;
   for (int i = 0; i < total; i += BLOQUE) {
     for (const auto& g : golpes) {

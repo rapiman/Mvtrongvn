@@ -50,6 +50,17 @@ def paum(txt, lana):
         return '\n'.join(out)
     if lana: cab = cab.rstrip('\n') + f'\nsubida {LANA_SUBIDA:.2f}\n'
     return cab + 'cuerpo\n' + seccion(cuerpo, False) + '\ngolpe\n' + seccion(golpe, True) + '\n'
+# LA VARA PELADA EN LA PERILLA DE LANA (0.9.0): sola sonaba 5 dB más fuerte que con lana y pasaba de 1
+# (saturaba) con el volumen de partida; se baja a 3/4 (sigue más fuerte que con lana, como la madera).
+PELADA_NIVEL = 0.75
+def escalar(txt, k):
+    cab, resto = txt.split('cuerpo\n', 1); cuerpo, golpe = resto.split('golpe\n', 1)
+    def sec(x):
+        out = []
+        for l in x.strip().split('\n'):
+            p = l.split(); p[2] = f'{float(p[2]) * k:.6f}'; out.append(' '.join(p))
+        return '\n'.join(out)
+    return cab + 'cuerpo\n' + sec(cuerpo) + '\ngolpe\n' + sec(golpe) + '\n'
 def transformar(txt, sube=SUBE01):
     """Pone la quinta y sexta columna (sube, ms) al (0,1): el tono del cuerpo bajo 1,3 que no va en par."""
     cab, resto = txt.split('cuerpo\n', 1); cuerpo, golpe = resto.split('golpe\n', 1)
@@ -74,7 +85,7 @@ def recetas():
     sl = medido('sinlana')
     # normal
     con = v6(0.19, 0.13, 0.0025, CABEZA=0.03, **CUERPO)
-    yield 'kultrun_fisico', paum(transformar(poner_cabeza(GM.poner(con, medido('normal'))[0], 'Kultrun físico, con lana', 48, nota='Normal con cuerpo, vara con lana.')), True)
+    yield 'kultrun_fisico', paum(transformar(poner_cabeza(GM.poner(con, medido('normal'))[0], 'Kultrun físico', 48, nota='Normal con cuerpo, vara con lana.')), True)
     sin = v6(0.19, 0.13, 0.0016, CABEZA=0.0, TFIJA=735, **CUERPO)
     yield 'kultrun_fisico_sin_lana', paum(transformar(poner_cabeza(GM.poner(sin, sl, corrido(sl, GM.base(sin)))[0], 'Kultrun físico, sin lana', 48, nota='Normal con cuerpo, vara sin lana.')), False)
     # estirado
@@ -90,4 +101,5 @@ def recetas():
     yield 'kultrun_fisico_sin_lana_aflojado', poner_cabeza(GM.poner(sin, sl, corrido(sl, GM.base(sin)))[0], 'Kultrun físico, sin lana, aflojado', 36, caida=(2.4, 60), nota='Aflojado (la 3l como parche), vara sin lana.')
 if __name__ == '__main__':
     for nom, txt in recetas():
+        if '_sin_lana' in nom: txt = escalar(txt, PELADA_NIVEL)
         open(os.path.join(DESTINO, nom + '.parche'), 'w').write(txt); print(nom, 'base', GM.base(txt))

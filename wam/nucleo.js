@@ -21,6 +21,8 @@ export function nucleoMutrongun(datos) {
     { id: 'largo', nombre: 'Largo', min: 0.25, max: 4, defecto: 1, paso: 0.01, dec: 2, log: true },
     { id: 'caida', nombre: 'Caída de altura', min: 0, max: 2, defecto: 1, paso: 0.01, dec: 2 },
     { id: 'retumbo', nombre: 'Retumbo', min: -12, max: 12, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB' },
+    // LA LANA (0.9.0): de la vara pelada (0) a la vara con lana (1); suena en los tambores con «_sin_lana»
+    { id: 'lana', nombre: 'Lana', min: 0, max: 1, defecto: 1, paso: 0.01, dec: 2 },
     { id: 'volumen', nombre: 'Volumen', min: -24, max: 6, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB' },
     // LOS FINOS (0.6.0), uno por campo de `Ajustes`; la carátula los reparte en carpetas
     { id: 'tamano', nombre: 'Tamaño', min: 0.5, max: 2, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'tamano' },
@@ -39,7 +41,7 @@ export function nucleoMutrongun(datos) {
   ];
 
   // LOS FINOS, con los valores de partida de `Ajustes` (con estos suena igual que sin ellos)
-  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1 };
+  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1, lana: 1 };
 
   const SUBIDA = 18; // muestras
   const AHOGO = 1323; // muestras: 30 ms
@@ -125,7 +127,20 @@ export function nucleoMutrongun(datos) {
 
     // Un golpe del parche `P` (con sus afinaciones medidas `flojo` y `estirado`, si tiene) en la
     // nota `nota`. `a` = { volumen, intensidad, largo, retumbo, caida, tension }, como `Ajustes`.
-    function golpear(P, flojo, estirado, nota, a0) {
+    // LA LANA (como `Tambor::golpear`): con la vara pelada del tambor (`pelado`: { P, flojo, estirado }),
+    // el golpe es una mezcla de los dos juegos, cada uno en su voz, de la misma potencia.
+    function golpearConLana(P, flojo, estirado, pelado, nota, a0) {
+      const l0 = a0.lana === undefined ? 1 : a0.lana;
+      const l = l0 < 0 ? 0 : l0 > 1 ? 1 : l0;
+      if (!pelado || l >= 1) return golpear(P, flojo, estirado, nota, a0, 1.0);
+      const conLana = Math.sin((l * PI) / 2), pelada = Math.cos((l * PI) / 2);
+      if (conLana > 1e-6) golpear(P, flojo, estirado, nota, a0, conLana);
+      golpear(pelado.P, pelado.flojo, pelado.estirado, nota, pelado.a || a0, pelada);
+    }
+    const peladoDe = (nombre) =>
+      PARCHES[nombre + '_sin_lana'] ? { P: parcheDe(nombre + '_sin_lana'), flojo: PARCHES[nombre + '_sin_lana_aflojado'] || null, estirado: PARCHES[nombre + '_sin_lana_estirado'] || null } : null;
+
+    function golpear(P, flojo, estirado, nota, a0, peso = 1.0) {
       const a = { ...FINOS, ...a0 };
       let vivas = 0;
       for (const v of voces) if (v.ahogo === 0) vivas++;
@@ -153,7 +168,7 @@ export function nucleoMutrongun(datos) {
       const fz = fuerzaDe(a.intensidad, a.sensibilidad);
       const fuerza = fz.r;
       const nivelTodo = fz.cuerpo;
-      v.volumen = a.volumen;
+      v.volumen = a.volumen * peso;
       const saturar = P.saturar + a.saturar;
       v.empuje = Math.pow(10.0, saturar / 20.0);
       v.saturar = saturar > 0.01;
@@ -321,7 +336,9 @@ export function nucleoMutrongun(datos) {
         tension: p.tension,
       };
       for (const k of Object.keys(FINOS)) if (p[k] !== undefined) a[k] = p[k];
-      golpear(P, flojo, estirado, nota, a);
+      const pelado = peladoDe(nombre);
+      if (pelado) pelado.a = { ...a, retumbo: pelado.P.retumbo + p.retumbo };  // su propio retumbo
+      golpearConLana(P, flojo, estirado, pelado, nota, a);
     }
 
     return {
@@ -338,7 +355,7 @@ export function nucleoMutrongun(datos) {
       // Lo mismo que el C++, para la prueba: un golpe con los `Ajustes` dados.
       golpeCrudo(nombre, nota, a) {
         if (a.retumbo !== undefined && a.retumbo < 0) a = { ...a, retumbo: undefined };
-        golpear(PARCHES[nombre], PARCHES[nombre + '_aflojado'] || null, PARCHES[nombre + '_estirado'] || null, nota, a);
+        golpearConLana(PARCHES[nombre], PARCHES[nombre + '_aflojado'] || null, PARCHES[nombre + '_estirado'] || null, peladoDe(nombre), nota, a);
       },
       procesar(L, R, desde, hasta) {
         for (let i = desde; i < hasta; i++) L[i] = 0;
