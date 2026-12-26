@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <vector>
 #include "parches.hpp"
+#include "cuenco.hpp"
 
 namespace mvtrongvn {
 
@@ -85,6 +86,11 @@ struct Ajustes {
   double lugar = -1;
   // la lana de la vara: 1 = con lana (el parche), 0 = la vara pelada (el «_sin_lana» del tambor, si tiene)
   double lana = 1.0;
+  // EL CUENCO (0.12.0; solo en los tambores con madera calculada, `madera` en el parche): la boca en cm
+  // (también agranda el cuero: 40 = el kultrun de JP), el alto y el fondo plano como parte del diámetro,
+  // el grosor de la pared en la boca (cm; engruesa hacia el fondo) y la madera (número, ver
+  // `cuenco_datos.hpp`). Con la perilla Lugar sobre 0,9, la vara va pasando del cuero a la madera del borde.
+  double diametro = 40.0, alto = 0.43, fondo = 0.43, grosor = 1.5, madera = 0;
 };
 
 // Lo que hace la tensión, sacado del kultrun de JP (la buscada queda en 127 Hz):
@@ -223,7 +229,16 @@ class Tambor {
     Voz v;
     v.nota = nota;
     // el tambor entero, más chico o más grande (por la nota y por el tamaño)
-    const double k = std::pow(2.0, (nota - P->raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
+    double k = std::pow(2.0, (nota - P->raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
+    // EL CUENCO: el diámetro agranda o achica el tambor entero; sobre Lugar 0,9 el golpe pasa al borde de
+    // madera (b: 0 = en el cuero, 1 = en la madera): el cuero sigue sonando, el golpe del cuero y el roce no
+    const bool conCuenco = P->madera > 0;
+    if (conCuenco) k *= 40.0 / (a.diametro > 5 ? a.diametro : 5);
+    const double b = (conCuenco && a.lugar > 0.9) ? (a.lugar >= 1 ? 1.0 : (a.lugar - 0.9) / 0.1) : 0.0;
+    std::vector<TonoCuenco> madera;
+    double nivelCuero = 1;
+    if (b > 0) tonosCuenco(a.diametro, a.alto, a.fondo, a.grosor, a.madera, P->madera, madera, nivelCuero);
+    const double enCuero = (1 - b) + b * nivelCuero, enGolpe = 1 - b;
     // LA TENSIÓN. Con la otra afinación medida (q), el golpe es una mezcla de los dos parches, los dos
     // llevados a la misma nota (entre medio de las dos, en semitonos): con 0 es solo el parche, con
     // -1 o 1 solo el medido. Sin ella, se estima (struct Tension).
@@ -252,6 +267,7 @@ class Tambor {
       v.ruidoBaja = std::exp(-(P->ruido.caida * a.roceCaida * k) / (8.685889638 * fm_));
       v.filtro.poner(P->ruido.bajo * a.roceBanda * k, P->ruido.alto * a.roceBanda * k, fm_);
       v.azar.s = 2463534242u + static_cast<uint32_t>(voces_.size() * 7919 + nota * 104729);
+      v.ruido *= enGolpe;
     }
     // (un golpe suave toca el cuero más rato: excita menos los tonos de arriba y parte menos de golpe)
     v.subida = SUBIDA + static_cast<int>(fz.redondo * 110);
@@ -296,6 +312,7 @@ class Tambor {
         if (a.golpeCaida != 1.0) caida *= a.golpeCaida;
       }
       if (!esGolpe) nivel *= porLugar(t, a.lugar, refLugar);
+      nivel *= esGolpe ? enGolpe : enCuero;
       if (hz >= 0.45 * fm_ || nivel <= 0) return;
       Giro g{};
       g.w = 2.0 * PI * hz / fm_;
@@ -335,6 +352,19 @@ class Tambor {
       }
       poner(t, nivel, caida, true);
     }
+    // LA MADERA DEL BORDE: sus tonos no cambian con la tensión ni con la caída de altura del cuero
+    for (const auto& t : madera) {
+      if (t.hz >= 0.45 * fm_ || t.nivel <= 0) continue;
+      Giro g{};
+      g.w = 2.0 * PI * t.hz / fm_;
+      g.r = std::exp(-t.caida / (8.685889638 * fm_));
+      g.cr = g.r * std::cos(g.w);
+      g.ci = g.r * std::sin(g.w);
+      g.fijo = true;
+      g.x = nivelTodo * b * t.nivel * std::cos(t.fase);
+      g.y = nivelTodo * b * t.nivel * std::sin(t.fase);
+      v.giros.push_back(g);
+    }
     if (duro > 0) v.subida = static_cast<int>(v.subida * (1.0 - 0.6 * duro)) + 2;
     if (a.subida != 1.0) {
       v.subida = static_cast<int>(v.subida * (a.subida > 0 ? a.subida : 0));
@@ -357,6 +387,7 @@ class Tambor {
           const double d = sigue ? v.desvio : 0.0;
           bool quedan = false;
           for (auto& g : v.giros) {
+            if (g.fijo) continue;
             const double s = std::fabs(g.sube) > FIN_DESVIO ? g.sube : 0.0;
             const double f = (d != 0 || s != 0) ? std::pow(2.0, (d + s) / 12.0) : 1.0;
             g.cr = g.r * std::cos(g.w * f);
@@ -405,6 +436,7 @@ class Tambor {
   struct Giro {
     double x, y, cr, ci, w, r;
     double sube = 0, subeBaja = 1;  // el tono que se transforma: semitonos que va arriba ahora
+    bool fijo = false;              // la madera: no sigue la caída de altura del cuero
   };
   struct Voz {
     double nota = 0;

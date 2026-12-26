@@ -1,6 +1,6 @@
 CXX ?= g++
 CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
-NUCLEO = nucleo/mvtrongvn.hpp nucleo/parches.hpp
+NUCLEO = nucleo/mvtrongvn.hpp nucleo/parches.hpp nucleo/cuenco.hpp nucleo/cuenco_datos.hpp
 
 all: bin/tocar bin/medir bin/exportar
 

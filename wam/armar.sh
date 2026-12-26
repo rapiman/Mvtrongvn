@@ -15,6 +15,7 @@ WAM="${WAM:-/srv/wam}"
 DESTINO="${1:-}"
 cd "$RAIZ"
 
+node wam/hacer_cuenco.mjs
 make -s bin/tocar bin/exportar
 ADENTRO="$(mktemp -d)"
 trap 'rm -rf "$ADENTRO"' EXIT

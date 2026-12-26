@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { leerCuenco } from './hacer_cuenco.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const PARCHES = join(AQUI, '..', 'parches');
@@ -45,6 +46,7 @@ function leer(ruta) {
       else if (clave === 'saturar') p.saturar = n[0];
       else if (clave === 'subida') p.subida = n[0];
       else if (clave === 'lugar') p.lugar = n[0];
+      else if (clave === 'madera') p.madera = n[0];
       else if (clave === 'ruido') p.ruido = { nivel: n[0], caida: n[1], bajo: n[2], alto: n[3] };
       else mal();
     });
@@ -71,7 +73,7 @@ for (const n of cromatico) {
   for (const x of ['_aflojado', '_estirado', '_sin_lana', '_sin_lana_aflojado', '_sin_lana_estirado']) if (parches[n + x]) usados[n + x] = parches[n + x];
 }
 
-const datos = { parches: usados, cromatico, bateria, baseBateria: 36 };
+const datos = { parches: usados, cromatico, bateria, baseBateria: 36, cuenco: leerCuenco() };
 writeFileSync(
   join(AQUI, 'parches.js'),
   `// HECHO POR \`hacer_parches.mjs\` desde \`parches/\` y los de adentro del núcleo: no editar a mano.\nexport const DATOS = ${JSON.stringify(datos)};\n`,

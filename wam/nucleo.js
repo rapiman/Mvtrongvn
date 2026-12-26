@@ -13,6 +13,7 @@ export function nucleoMutrongun(datos) {
   const CROMATICO = datos.cromatico; // los nombres que se eligen en la lista, en orden
   const BATERIA = datos.bateria; // los nombres de la batería, desde la nota BASE_BATERIA
   const BASE_BATERIA = datos.baseBateria;
+  const CUENCO = datos.cuenco; // el cuenco calculado (como `cuenco_datos.hpp`)
 
   const PARAMS = [
     { id: 'modo', nombre: 'Modo', tipo: 'choice', opciones: ['Batería', 'Cromático'], min: 0, max: 1, defecto: 0 },
@@ -40,10 +41,16 @@ export function nucleoMutrongun(datos) {
     { id: 'roceDb', nombre: 'Nivel del roce', min: -24, max: 12, defecto: 0, paso: 0.5, dec: 1, unidad: 'dB', carpeta: 'roce' },
     { id: 'roceCaida', nombre: 'Caída del roce', min: 0.25, max: 4, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'roce' },
     { id: 'roceBanda', nombre: 'Banda del roce', min: 0.5, max: 2, defecto: 1, paso: 0.01, dec: 2, log: true, carpeta: 'roce' },
+    // EL CUENCO (0.12.0): solo en los tambores con madera calculada (el kultrun físico)
+    { id: 'diametro', nombre: 'Diámetro', min: 20, max: 70, defecto: 40, paso: 1, dec: 0, unidad: 'cm', carpeta: 'cuenco' },
+    { id: 'alto', nombre: 'Alto', min: 0.3, max: 0.6, defecto: 0.43, paso: 0.01, dec: 2, carpeta: 'cuenco' },
+    { id: 'fondo', nombre: 'Fondo', min: 0.25, max: 0.6, defecto: 0.43, paso: 0.01, dec: 2, carpeta: 'cuenco' },
+    { id: 'grosor', nombre: 'Grosor', min: 0.5, max: 3, defecto: 1.5, paso: 0.1, dec: 1, unidad: 'cm', carpeta: 'cuenco' },
+    { id: 'madera', nombre: 'Madera', tipo: 'choice', opciones: CUENCO.maderas.map((m) => m[0]), min: 0, max: CUENCO.maderas.length - 1, defecto: 0, carpeta: 'cuenco' },
   ];
 
   // LOS FINOS, con los valores de partida de `Ajustes` (con estos suena igual que sin ellos)
-  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1, lana: 1, lugar: -1 };
+  const FINOS = { tamano: 1, caidaTiempo: 1, golpeDb: 0, golpeCaida: 1, subida: 1, corte: 0, brillo: 0, inclinacion: 0, sensibilidad: 1, saturar: 0, roceDb: 0, roceCaida: 1, roceBanda: 1, lana: 1, lugar: -1, diametro: 40, alto: 0.43, fondo: 0.43, grosor: 1.5, madera: 0 };
 
   const SUBIDA = 18; // muestras
   const AHOGO = 1323; // muestras: 30 ms
@@ -69,6 +76,50 @@ export function nucleoMutrongun(datos) {
     const a = Math.abs(besselJ(Math.trunc(t.m), t.z * l));
     const r = a / (b > 1e-3 ? b : 1e-3);
     return r > 2.0 ? 2.0 : r < 0.001 ? 0.001 : r;
+  }
+
+  // EL CUENCO (como `tonosCuenco` de `cuenco.hpp`): los tonos del golpe en la madera del borde y el nivel del cuero
+  function ubicar(g, x) {
+    const n = g.length;
+    if (x <= g[0]) return [0, 0];
+    if (x >= g[n - 1]) return [n - 2, 1];
+    let i = 0;
+    while (x > g[i + 1]) i++;
+    return [i, (x - g[i]) / (g[i + 1] - g[i])];
+  }
+  function contactoVara(f, T) {
+    const x = f * T, d = 1 - 4 * x * x;
+    return Math.abs(d) > 1e-6 ? Math.abs(Math.cos(PI * x) / d) : PI / 4;
+  }
+  function tonosCuenco(diametro, alto, fondo, grosor, madera, vara) {
+    const salida = [];
+    const vr = vara === 2 ? CUENCO.varas.pelada : CUENCO.varas.lana;
+    const nivelCuero = Math.pow(10.0, vr[0] / 20.0);
+    const gw = Math.pow(10.0, vr[1] / 20.0), gh = Math.pow(10.0, vr[2] / 20.0);
+    const T = vr[3];
+    let m = Math.trunc(madera + 0.5);
+    m = m < 0 ? 0 : m >= CUENCO.maderas.length ? CUENCO.maderas.length - 1 : m;
+    const d = diametro > 5 ? diametro : 5;
+    const escala = (40.0 / d) * CUENCO.maderas[m][1];
+    const [ia, ta] = ubicar(CUENCO.altos, alto);
+    const [jf, tf] = ubicar(CUENCO.fondos, fondo);
+    const [kg, tg] = ubicar(CUENCO.grosores, grosor / 100.0);
+    const NT = CUENCO.formas[0][0][0].length;
+    for (let n = 0; n < NT; n++) {
+      let hz = 0, a = 0;
+      for (let c = 0; c < 8; c++) {
+        const da = c & 1, df = (c >> 1) & 1, dg = (c >> 2) & 1;
+        const p = (da ? ta : 1 - ta) * (df ? tf : 1 - tf) * (dg ? tg : 1 - tg);
+        const t = CUENCO.formas[ia + da][jf + df][kg + dg][n];
+        hz += p * t[0];
+        a += p * t[1];
+      }
+      hz *= escala;
+      if (a <= 0) continue;
+      salida.push([hz, gw * a * contactoVara(hz, T), 27.3 * CUENCO.perdida * hz, CUENCO.formas[ia][jf][kg][n][2]]);
+    }
+    for (const t of vara === 2 ? CUENCO.agudos.pelada : CUENCO.agudos.lana) salida.push([(t[0] * 40.0) / d, gh * t[1], t[2], t[3]]);
+    return { tonos: salida, nivelCuero };
   }
 
   // números al azar (xorshift de 32 bits, como `Azar`)
@@ -173,7 +224,13 @@ export function nucleoMutrongun(datos) {
         }
       }
       const v = { nota, edad: 0, ahogo: 0, subida: SUBIDA, desvio: 0, baja: 0, transforma: false, muerta: false, volumen: 1, empuje: 1, saturar: false, ruido: 0, ruidoBaja: 0, filtro: null, azar: null, giros: [] };
-      const k = Math.pow(2.0, (nota - P.raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
+      let k = Math.pow(2.0, (nota - P.raiz) / 12.0) / (a.tamano > 0.1 ? a.tamano : 0.1);
+      // EL CUENCO (como el C++): el diámetro agranda el tambor; sobre Lugar 0,9 el golpe pasa a la madera
+      const conCuenco = P.madera > 0;
+      if (conCuenco) k *= 40.0 / (a.diametro > 5 ? a.diametro : 5);
+      const b = conCuenco && a.lugar > 0.9 ? (a.lugar >= 1 ? 1.0 : (a.lugar - 0.9) / 0.1) : 0.0;
+      const cu = b > 0 ? tonosCuenco(a.diametro, a.alto, a.fondo, a.grosor, a.madera, P.madera) : { tonos: [], nivelCuero: 1 };
+      const enCuero = 1 - b + b * cu.nivelCuero, enGolpe = 1 - b;
       const tt = a.tension < -1 ? -1 : a.tension > 1 ? 1 : a.tension;
       const q = tt < 0 ? flojo : tt > 0 ? estirado : null;
       const mq = q ? Math.abs(tt) : 0;
@@ -199,6 +256,7 @@ export function nucleoMutrongun(datos) {
         v.ruidoBaja = Math.exp(-(P.ruido.caida * a.roceCaida * k) / (8.685889638 * fm));
         v.filtro = pasaBanda(P.ruido.bajo * a.roceBanda * k, P.ruido.alto * a.roceBanda * k, fm);
         v.azar = azar(2463534242 + Math.trunc(voces.length * 7919 + nota * 104729));
+        v.ruido *= enGolpe;
       }
       v.subida = SUBIDA + Math.trunc(fz.redondo * 110);
       {
@@ -237,6 +295,7 @@ export function nucleoMutrongun(datos) {
           if (a.golpeCaida !== 1.0) caida *= a.golpeCaida;
         }
         if (!esGolpe) nivel *= porLugar(t, a.lugar, refLugar);
+        nivel *= esGolpe ? enGolpe : enCuero;
         if (hz >= 0.45 * fm || nivel <= 0) return;
         const w = (2.0 * PI * hz) / fm;
         const r = Math.exp(-(caida * k) / (8.685889638 * fm));
@@ -268,6 +327,13 @@ export function nucleoMutrongun(datos) {
         }
         poner(t, nivel, caida, true);
       }
+      // la madera del borde: no sigue la tensión ni la caída de altura del cuero
+      for (const [hz, nivel, caida, fase] of cu.tonos) {
+        if (hz >= 0.45 * fm || nivel <= 0) continue;
+        const w = (2.0 * PI * hz) / fm;
+        const r = Math.exp(-caida / (8.685889638 * fm));
+        v.giros.push({ w, r, cr: r * Math.cos(w), ci: r * Math.sin(w), x: nivelTodo * b * nivel * Math.cos(fase), y: nivelTodo * b * nivel * Math.sin(fase), sube: 0, subeBaja: 1, fijo: true });
+      }
       if (duro > 0) v.subida = Math.trunc(v.subida * (1.0 - 0.6 * duro)) + 2;
       if (a.subida !== 1.0) {
         v.subida = Math.trunc(v.subida * (a.subida > 0 ? a.subida : 0));
@@ -287,6 +353,7 @@ export function nucleoMutrongun(datos) {
             const d = sigue ? v.desvio : 0.0;
             let quedan = false;
             for (const g of G) {
+              if (g.fijo) continue;
               const s = Math.abs(g.sube) > FIN_DESVIO ? g.sube : 0.0;
               const f = d !== 0 || s !== 0 ? Math.pow(2.0, (d + s) / 12.0) : 1.0;
               g.cr = g.r * Math.cos(g.w * f);

@@ -121,4 +121,7 @@ if __name__ == '__main__':
         todos[nom.replace('kultrun_fisico', 'kultrun_fisico_sin_lana')] = pelar(todos[nom], lana_ajustada=(nom != 'kultrun_fisico_aflojado'),
                                                                                  **({'tau_con': 0.0008, 'tau_pelada': 0.0005} if nom == 'kultrun_fisico_aflojado' else {}))
     for nom, txt in todos.items():
+        # EL CUENCO (0.12.0): el golpe en la madera del borde, al final de la perilla Lugar; 1 = vara con lana, 2 = pelada
+        cab, resto = txt.split('cuerpo\n', 1)
+        txt = cab.rstrip('\n') + f"\nmadera {2 if 'sin_lana' in nom else 1}\n" + 'cuerpo\n' + resto
         open(os.path.join(DESTINO, nom + '.parche'), 'w').write(txt); print(nom, 'base', GM.base(txt))

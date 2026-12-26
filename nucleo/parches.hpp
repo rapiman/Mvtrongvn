@@ -46,6 +46,9 @@ struct Parche {
   double saturar = 0;  // dB de empuje antes de saturar (como una distorsión suave); 0 = limpio
   double subida = 1;   // por cuánto se multiplica la subida del principio (la lana: más blanda); 1 = la de siempre
   double lugar = 0.65; // dónde se golpeó (o calculó) el parche: 0 = el centro, 1 = el borde del cuero
+  // EL CUENCO (0.12.0): el tambor tiene la madera calculada (`cuenco.hpp`) y el final de la perilla Lugar
+  // es el golpe en la madera del borde. 0 = no; 1 = con la vara con lana; 2 = con la vara pelada.
+  int madera = 0;
 };
 
 // KULTRUN (2026-11-29): un golpe de la grabación «MP_kultrumsolitario2» de JP, 2 s. Doce tonos
@@ -178,6 +181,7 @@ inline const Parche* parchePorNombre(const char* n) {
 //   retumbo 0              (dB)
 //   saturar 0              (dB)
 //   subida 1.5             (opcional: la subida del principio, más blanda con lana)
+//   madera 1               (opcional: con el cuenco calculado; 1 = vara con lana, 2 = pelada)
 //   ruido 0.01 900 300 2500   (nivel, dB/s, Hz bajo, Hz alto)
 //   cuerpo
 //   1.0000 120 0.80000 -1.2300   (razón, caída dB/s, nivel, fase) — uno por línea
@@ -193,6 +197,7 @@ inline bool escribirParche(const Parche& p, const std::string& ruta, const std::
                p.corte, p.caidaSt, p.caidaMs, p.retumbo, p.saturar);
   if (p.subida != 1) std::fprintf(f, "subida %.2f\n", p.subida);
   if (p.lugar != 0.65) std::fprintf(f, "lugar %.3f\n", p.lugar);
+  if (p.madera != 0) std::fprintf(f, "madera %d\n", p.madera);
   std::fprintf(f, "ruido %.6f %.1f %.1f %.1f\n", p.ruido.nivel, p.ruido.caida, p.ruido.bajo, p.ruido.alto);
   std::fprintf(f, "cuerpo\n");
   for (const auto& t : p.cuerpo) {
@@ -244,6 +249,7 @@ inline bool leerParche(const std::string& ruta, Parche& p, std::string& error) {
     else if (k == "saturar") ok = std::sscanf(resto, "%lf", &p.saturar) == 1;
     else if (k == "subida") ok = std::sscanf(resto, "%lf", &p.subida) == 1;
     else if (k == "lugar") ok = std::sscanf(resto, "%lf", &p.lugar) == 1;
+    else if (k == "madera") ok = std::sscanf(resto, "%d", &p.madera) == 1;
     else if (k == "ruido") ok = std::sscanf(resto, "%lf %lf %lf %lf", &p.ruido.nivel, &p.ruido.caida, &p.ruido.bajo, &p.ruido.alto) == 4;
     else ok = false;
   }

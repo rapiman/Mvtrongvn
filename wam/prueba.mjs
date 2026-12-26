@@ -74,6 +74,10 @@ caso('kultrun físico: la lana a medias (dos voces) y pelada', 'kultrun_fisico',
 caso('kultrun físico: vara pelada', 'kultrun_fisico', [], [{ cuando: 0 }], 0, 2, { lana: 0 });
 caso('el lugar: kultrun físico cerca del centro, con tensión', 'kultrun_fisico', ['48@0', '48:90@0.6'], [{ cuando: 0, nota: 48 }, { cuando: 0.6, nota: 48, a: { intensidad: 90 / 127 } }], 0.4, 2, { lugar: 0.1 });
 caso('el lugar: tumba cerca del borde', 'tumba', [], [{ cuando: 0 }], 0, 2, { lugar: 0.92 });
+// el cuenco (0.12.0): el golpe en la madera del borde
+caso('el cuenco: en el borde, con lana', 'kultrun_fisico', ['48@0', '48:110@0.5'], [{ cuando: 0, nota: 48 }, { cuando: 0.5, nota: 48, a: { intensidad: 110 / 127 } }], 0, 1.5, { lugar: 1 });
+caso('el cuenco: a medio camino, pelada a medias, otro cuenco y con tensión', 'kultrun_fisico', ['48@0', '48:80@0.6'], [{ cuando: 0, nota: 48 }, { cuando: 0.6, nota: 48, a: { intensidad: 80 / 127 } }], 0.4, 1.5, { lugar: 0.95, lana: 0.3, diametro: 55, alto: 0.37, fondo: 0.5, grosor: 2.2, madera: 3 });
+caso('el cuenco: kultrun chico, fuera de la tabla', 'kultrun_fisico', [], [{ cuando: 0 }], 0, 1, { lugar: 1, lana: 0, diametro: 20, alto: 0.7, fondo: 0.2, grosor: 4, madera: 6 });
 caso('kultrun viejo (de adentro)', 'kultrun_viejo', [], [{ cuando: 0 }]);
 caso('bombo tipo 808 (de adentro)', 'bombo808', [], [{ cuando: 0 }]);
 // los finos (0.6.0)

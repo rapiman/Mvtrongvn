@@ -47,6 +47,11 @@ const AYUDAS = {
   roceDb: 'El ruido corto del principio. Solo en los tambores que traen roce.',
   roceCaida: 'Más: el roce dura menos.',
   roceBanda: 'Más: el roce más agudo.',
+  diametro: 'La boca del cuenco (y el cuero). Un kultrun más grande es más grave.',
+  alto: 'El alto del cuenco, como parte del diámetro.',
+  fondo: 'El fondo plano, como parte del diámetro.',
+  grosor: 'La pared en la boca; engruesa hacia el fondo. Más gruesa: la madera más aguda.',
+  madera: 'La madera del cuenco (valores estimados).',
 };
 
 // JP: «todas esas perillas pueden vivir en la misma carpeta, en subconjuntos como cajas»: los
@@ -54,6 +59,7 @@ const AYUDAS = {
 const CARPETAS = [
   ['facil', 'Fácil'],
   ['finos', 'Finos'],
+  ['cuenco', 'Cuenco'],
   ['tonos', 'Tonos'],
 ];
 const CAJAS = [
@@ -387,6 +393,19 @@ export async function crearCaratula(nodo, PARAMS, DATOS) {
       return [marco(conjunto('', fila))];
     },
     finos: hojaFinos,
+    // EL CUENCO (0.12.0): sus medidas; suena en el kultrun físico, con la perilla Lugar sobre 0,9
+    cuenco: () => {
+      const ps = PARAMS.filter((x) => x.carpeta === 'cuenco');
+      const fila = el('div', `display:grid;grid-template-columns:repeat(${ps.length + 1},minmax(0,1fr));gap:4px;align-items:start;`);
+      const ayuda = el('div', `color:${v('tinta2')};font-size:11px;min-height:28px;margin-top:8px;`, t('El kultrun físico, con sus medidas. La madera suena con la perilla Lugar sobre 0,9: en 1, el golpe es en el borde.'));
+      for (const p of ps) {
+        const e = controles[p.id].el;
+        e.title = t(AYUDAS[p.id] || '');
+        e.addEventListener('pointerenter', () => (ayuda.textContent = `${t(p.nombre)}: ${t(AYUDAS[p.id] || '')}`));
+        fila.append(e);
+      }
+      return [marco(conjunto(t('Cuenco'), fila), ayuda)];
+    },
     tonos: hojaTonos,
   };
   const ALTO_PAGINAS = 236;
